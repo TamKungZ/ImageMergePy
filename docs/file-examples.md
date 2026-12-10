@@ -9,37 +9,51 @@ photos and videos; other files are left alone.
 Merge adds media from several source folders to one library. Each source folder
 can have its own optional prefix.
 
-Before:
-
-```text
-Trip/
-├── 2.jpg
-├── 10.jpg
-└── 3.mp4
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After</th></tr></thead>
+<tbody><tr>
+<td><pre>Trip/
+├── IMG_2.JPG
+├── IMG_2 (1).JPG
+├── IMG_10.JPG
+└── clip.mp4
 
 Phone/
 ├── 1.png
-└── 2.mov
+├── 2.png
+├── IMG_1.MOV
+└── IMG_2.MOV
 
-Library/
-└── 0001.jpg
-```
-
-After, with `trip` and `phone` prefixes:
-
-```text
 Library/
 ├── 0001.jpg
-├── phone-0002.png
-├── trip-0003.jpg
-├── trip-0004.jpg
-├── trip-0005.mp4
-└── phone-0006.mov
-```
+├── 0002.png
+├── 0003.mp4
+├── 0004.jpg
+└── 0005.png</pre></td>
+<td><pre>Library/
+├── 0001.jpg
+├── 0002.png
+├── 0003.mp4
+├── 0004.jpg
+├── 0005.png
+├── 0006.png
+├── 0007.png
+├── trip-0008.jpg
+├── trip-0009.jpg
+├── trip-0010.jpg
+├── trip-0011.mp4
+├── 0012.mov
+└── 0013.mov</pre></td>
+</tr></tbody>
+</table>
 
-Existing numbered files stay first. New files are numbered continuously;
-images come before videos, with each type grouped by extension. Within the
-same extension, names such as `2.jpg` and `10.jpg` sort numerically.
+Only the Trip folder has the `trip` prefix set. Phone is left at the default
+blank prefix, so its files have no prefix. The library already contains five
+files; they keep their order, and imported files continue numbering after them.
+This result assumes the imported files are not duplicates of files already in
+the library or of each other. By default, matching content with the same
+extension is skipped. New files are grouped by media type and extension, and
+names such as `2.jpg` and `10.jpg` sort numerically within the same extension.
 
 Prefixes are made lowercase, spaces become hyphens, and other unsupported
 characters are replaced with hyphens. For example, `Vacation Photos` becomes
@@ -50,27 +64,23 @@ characters are replaced with hyphens. For example, `Vacation Photos` becomes
 This view keeps the existing numbered files in order, then adds media from
 other folders. It does not add a folder prefix to imported files.
 
-Before:
-
-```text
-Library/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After</th></tr></thead>
+<tbody><tr>
+<td><pre>Library/
 ├── 0001.jpg
 └── 0002.mp4
 
 New files/
 ├── 1.png
-└── 2.mov
-```
-
-After:
-
-```text
-Library/
+└── 2.mov</pre></td>
+<td><pre>Library/
 ├── 0001.jpg
 ├── 0002.mp4
 ├── 0003.png
-└── 0004.mov
-```
+└── 0004.mov</pre></td>
+</tr></tbody>
+</table>
 
 ## Tidy a folder
 
@@ -79,34 +89,64 @@ a four-digit sequence keep their relative order. Other files are organized
 after them by media type and extension. Among hand-named files with the same
 extension, older modified files come first.
 
-Before:
-
-```text
-Photos/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After</th></tr></thead>
+<tbody><tr>
+<td><pre>Photos/
 ├── 2.jpg       (modified earlier)
 ├── 10.jpg      (modified later)
 ├── 1.png
 ├── clip.mp4
-└── notes.pdf
-```
-
-After:
-
-```text
-Photos/
+└── notes.pdf</pre></td>
+<td><pre>Photos/
 ├── 0001.png
 ├── 0002.jpg
 ├── 0003.jpg
 ├── 0004.mp4
-└── notes.pdf
-```
+└── notes.pdf</pre></td>
+</tr></tbody>
+</table>
 
 Tidy also closes gaps in an existing sequence:
 
-```text
-Before:  0001.jpg, 0003.jpg, photo.jpg
-After:   0001.jpg, 0002.jpg, 0003.jpg
-```
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After</th></tr></thead>
+<tbody><tr>
+<td><pre>Library/
+├── 0001.jpg
+├── 0003.jpg
+└── photo.jpg</pre></td>
+<td><pre>Library/
+├── 0001.jpg
+├── 0002.jpg
+└── 0003.jpg</pre></td>
+</tr></tbody>
+</table>
+
+## Names with `(1)` or `(2)`
+
+For numbered names, a parenthetical suffix sorts after the same base number.
+For example, Merge orders these files as shown; the suffix is not kept in the
+new filename:
+
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Source files</th><th align="left">Output files</th></tr></thead>
+<tbody><tr>
+<td><pre>IMG_2.JPG
+IMG_2 (1).JPG
+IMG_2 (2).JPG
+IMG_10.JPG</pre></td>
+<td><pre>0001.jpg
+0002.jpg
+0003.jpg
+0004.jpg</pre></td>
+</tr></tbody>
+</table>
+
+The same applies to names such as `2.jpg`, `2 (1).jpg`, and `10.jpg`. In Tidy,
+hand-named files with the same extension are ordered by modified time first;
+the number and suffix help break ties. A name such as `holiday (1).jpg` has no
+leading number, so it is treated like any other hand-named file.
 
 ## Copy, move, or delete source files
 
@@ -118,38 +158,42 @@ When merging folders, choose what happens to the originals:
 | Move | Media is moved to the library. | Successfully processed media is removed. |
 | Copy, then delete | A numbered copy is added. | Originals are removed after copying succeeds. |
 
-For example:
-
-```text
-Before:
-Downloads/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After choosing Copy</th></tr></thead>
+<tbody><tr>
+<td><pre>Downloads/
 ├── photo.jpg
 └── notes.pdf
 
 Library/
-└── (empty)
-```
-
-After choosing Copy:
-
-```text
-Downloads/
+└── (empty)</pre></td>
+<td><pre>Downloads/
 ├── photo.jpg
 └── notes.pdf
 
 Library/
-└── 0001.jpg
-```
+└── 0001.jpg</pre></td>
+</tr></tbody>
+</table>
 
-After choosing Move or Copy, then delete:
+After a successful Move or Copy, then delete:
 
-```text
-Downloads/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After</th></tr></thead>
+<tbody><tr>
+<td><pre>Downloads/
+├── photo.jpg
 └── notes.pdf
 
 Library/
-└── 0001.jpg
-```
+└── (empty)</pre></td>
+<td><pre>Downloads/
+└── notes.pdf
+
+Library/
+└── 0001.jpg</pre></td>
+</tr></tbody>
+</table>
 
 With Move or Copy, then delete, a source file skipped as a duplicate is also
 removed because the matching file is already in the library.
@@ -160,29 +204,24 @@ Files with identical content and the same extension count as duplicates. When
 adding media, duplicates already in the library or earlier in the import are
 skipped.
 
-Before:
-
-```text
-Library/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After importing</th></tr></thead>
+<tbody><tr>
+<td><pre>Library/
 └── 0001.jpg          (a different photo)
 
 Incoming/
 ├── holiday.jpg       (same photo)
-└── another-copy.jpg  (same photo)
-```
-
-After importing:
-
-```text
-Library/
+└── another-copy.jpg  (same photo)</pre></td>
+<td><pre>Library/
 ├── 0001.jpg
-└── 0002.jpg
-```
+└── 0002.jpg</pre></td>
+</tr></tbody>
+</table>
 
 Only one of the identical incoming files is added. With Copy, both originals
-stay in the source folder.
-
-If **Keep duplicates** is selected, both incoming files are added:
+stay in the source folder. If **Keep duplicates** is selected, both incoming
+files are added:
 
 ```text
 Library/
@@ -198,20 +237,18 @@ files.
 
 Before, with `first.jpg` modified earlier than `copy.jpg`:
 
-```text
-Photos/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After removing duplicates</th></tr></thead>
+<tbody><tr>
+<td><pre>Photos/
 ├── first.jpg
 ├── copy.jpg
-└── same-photo.png
-```
-
-After enabling duplicate removal:
-
-```text
-Photos/
+└── same-photo.png</pre></td>
+<td><pre>Photos/
 ├── 0001.png
-└── 0002.jpg
-```
+└── 0002.jpg</pre></td>
+</tr></tbody>
+</table>
 
 `copy.jpg` is removed. `same-photo.png` stays because its extension differs.
 
@@ -221,39 +258,42 @@ Clearing the output removes supported media before adding new files. Documents
 and other unsupported files remain. In the app, this option is available in
 Merge; the command-line version also supports it when adding to a library.
 
-Before:
-
-```text
-Library/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before</th><th align="left">After</th></tr></thead>
+<tbody><tr>
+<td><pre>Library/
 ├── 0001.jpg
 ├── old-video.mp4
 └── notes.txt
 
 New photos/
-└── beach.png
-```
-
-After:
-
-```text
-Library/
+└── beach.png</pre></td>
+<td><pre>Library/
 ├── 0001.png
-└── notes.txt
-```
+└── notes.txt</pre></td>
+</tr></tbody>
+</table>
 
 ## Preview without changing files
 
 The command-line preview shows the planned result without changing the source
 or library. For example, previewing a move leaves both folders as they were.
-Before and after the preview:
 
-```text
-Downloads/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Before preview</th><th align="left">After preview</th></tr></thead>
+<tbody><tr>
+<td><pre>Downloads/
 └── photo.jpg
 
 Library/
-└── 0001.png
-```
+└── 0001.png</pre></td>
+<td><pre>Downloads/
+└── photo.jpg
+
+Library/
+└── 0001.png</pre></td>
+</tr></tbody>
+</table>
 
 The preview uses temporary staging and may need extra disk space.
 
@@ -261,15 +301,7 @@ The preview uses temporary staging and may need extra disk space.
 
 Safe mode is on by default. ImageMerge stages changes and applies them after
 processing completes. If a job is cancelled before then, the original files
-and existing library media remain unchanged:
-
-```text
-Downloads/
-└── photo.jpg
-
-Library/
-└── 0001.png
-```
+and existing library media remain unchanged.
 
 ## Skipped files and folders
 
@@ -278,19 +310,22 @@ renamed. ImageMerge also ignores macOS sidecar files such as `._photo.jpg` and
 generated or trash folders such as `@eaDir`, `.AppleDouble`, `.thumbnails`,
 `$RECYCLE.BIN`, `.Trash`, `.Trash-*`, and its own temporary workspace folder.
 
-For example:
-
-```text
-Photos/
+<table style="width:100%; table-layout:fixed;">
+<thead><tr><th align="left">Source folder</th><th align="left">Library</th></tr></thead>
+<tbody><tr>
+<td><pre>Photos/
 ├── IMG_1.JPG
 ├── notes.pdf
 ├── ._IMG_1.JPG
 └── @eaDir/
-    └── thumbnail.jpg
-```
+    └── thumbnail.jpg</pre></td>
+<td><pre>Library/
+└── 0001.jpg</pre></td>
+</tr></tbody>
+</table>
 
-Only `IMG_1.JPG` is added to the library. `notes.pdf` stays in the source
-folder; the sidecar and thumbnail folder are ignored.
+`notes.pdf` stays in the source folder; the sidecar and thumbnail folder are
+ignored.
 
 ## Supported media
 
