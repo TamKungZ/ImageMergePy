@@ -23,6 +23,11 @@ and renames the results into an ordered sequence.
   only when processing completes.
 - Sort media into predictable groups and rename them into one sequence.
 
+## Examples
+
+See [file and folder examples](docs/file-examples.md) for before-and-after
+layouts covering merges, library updates, tidy, duplicates, and file handling.
+
 ## Mode Preview
 
 <table style="width:100%; table-layout:fixed; text-align:center; margin:auto;">
