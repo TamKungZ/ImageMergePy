@@ -2,7 +2,8 @@
 
 These before-and-after examples reflect ImageMerge's **Merge folders**,
 **Add to library**, and **Tidy a folder** views. ImageMerge processes supported
-photos and videos; other files are left alone.
+photos and videos; other files are left alone. The file-by-file notes show
+which original becomes each output file, stays in place, or is skipped.
 
 ## Merge folders
 
@@ -59,6 +60,24 @@ Prefixes are made lowercase, spaces become hyphens, and other unsupported
 characters are replaced with hyphens. For example, `Vacation Photos` becomes
 `vacation-photos`. A prefix with no usable characters is ignored.
 
+File-by-file result (assuming none of the imported files are duplicates):
+
+| Result in Library | Original file or status |
+|---|---|
+| `0001.jpg` | Existing `Library/0001.jpg` (kept) |
+| `0002.png` | Existing `Library/0002.png` (kept) |
+| `0003.mp4` | Existing `Library/0003.mp4` (kept) |
+| `0004.jpg` | Existing `Library/0004.jpg` (kept) |
+| `0005.png` | Existing `Library/0005.png` (kept) |
+| `0006.png` | `Phone/1.png` |
+| `0007.png` | `Phone/2.png` |
+| `trip-0008.jpg` | `Trip/IMG_2.JPG` |
+| `trip-0009.jpg` | `Trip/IMG_2 (1).JPG` |
+| `trip-0010.jpg` | `Trip/IMG_10.JPG` |
+| `trip-0011.mp4` | `Trip/clip.mp4` |
+| `0012.mov` | `Phone/IMG_1.MOV` |
+| `0013.mov` | `Phone/IMG_2.MOV` |
+
 ## Add to library
 
 This view keeps the existing numbered files in order, then adds media from
@@ -81,6 +100,13 @@ New files/
 └── 0004.mov</pre></td>
 </tr></tbody>
 </table>
+
+| Result in Library | Original file or status |
+|---|---|
+| `0001.jpg` | Existing file (kept) |
+| `0002.mp4` | Existing file (kept) |
+| `0003.png` | `New files/1.png` |
+| `0004.mov` | `New files/2.mov` |
 
 ## Tidy a folder
 
@@ -107,6 +133,14 @@ extension, older modified files come first.
 </tr></tbody>
 </table>
 
+| Result in Photos | Original file or status |
+|---|---|
+| `0001.png` | `1.png` |
+| `0002.jpg` | `2.jpg` (modified earlier) |
+| `0003.jpg` | `10.jpg` (modified later) |
+| `0004.mp4` | `clip.mp4` |
+| `notes.pdf` | Unchanged |
+
 Tidy also closes gaps in an existing sequence:
 
 <table style="width:100%; table-layout:fixed;">
@@ -123,25 +157,24 @@ Tidy also closes gaps in an existing sequence:
 </tr></tbody>
 </table>
 
+| Result in Library | Original file or status |
+|---|---|
+| `0001.jpg` | `0001.jpg` (kept) |
+| `0002.jpg` | `0003.jpg` (renumbered to close the gap) |
+| `0003.jpg` | `photo.jpg` |
+
 ## Names with `(1)` or `(2)`
 
 For numbered names, a parenthetical suffix sorts after the same base number.
 For example, Merge orders these files as shown; the suffix is not kept in the
 new filename:
 
-<table style="width:100%; table-layout:fixed;">
-<thead><tr><th align="left">Source files</th><th align="left">Output files</th></tr></thead>
-<tbody><tr>
-<td><pre>IMG_2.JPG
-IMG_2 (1).JPG
-IMG_2 (2).JPG
-IMG_10.JPG</pre></td>
-<td><pre>0001.jpg
-0002.jpg
-0003.jpg
-0004.jpg</pre></td>
-</tr></tbody>
-</table>
+| Source file | Output file |
+|---|---|
+| `IMG_2.JPG` | `0001.jpg` |
+| `IMG_2 (1).JPG` | `0002.jpg` |
+| `IMG_2 (2).JPG` | `0003.jpg` |
+| `IMG_10.JPG` | `0004.jpg` |
 
 The same applies to names such as `2.jpg`, `2 (1).jpg`, and `10.jpg`. In Tidy,
 hand-named files with the same extension are ordered by modified time first;
@@ -176,6 +209,11 @@ Library/
 </tr></tbody>
 </table>
 
+| Original file | Copy result |
+|---|---|
+| `Downloads/photo.jpg` | Kept in Downloads and copied to `Library/0001.jpg` |
+| `Downloads/notes.pdf` | Left in Downloads; not processed |
+
 After a successful Move or Copy, then delete:
 
 <table style="width:100%; table-layout:fixed;">
@@ -195,6 +233,11 @@ Library/
 </tr></tbody>
 </table>
 
+| Original file | Move or Copy, then delete result |
+|---|---|
+| `Downloads/photo.jpg` | Moved/copied to `Library/0001.jpg`; removed from Downloads |
+| `Downloads/notes.pdf` | Left in Downloads; not processed |
+
 With Move or Copy, then delete, a source file skipped as a duplicate is also
 removed because the matching file is already in the library.
 
@@ -203,6 +246,9 @@ removed because the matching file is already in the library.
 Files with identical content and the same extension count as duplicates. When
 adding media, duplicates already in the library or earlier in the import are
 skipped.
+
+Assume the two incoming JPGs have identical content, the existing library
+photo is different, and `holiday.jpg` sorts first:
 
 <table style="width:100%; table-layout:fixed;">
 <thead><tr><th align="left">Before</th><th align="left">After importing</th></tr></thead>
@@ -219,6 +265,12 @@ Incoming/
 </tr></tbody>
 </table>
 
+| Original file | Import result |
+|---|---|
+| `Library/0001.jpg` | Kept; it is a different photo |
+| `Incoming/holiday.jpg` | Added as `Library/0002.jpg` |
+| `Incoming/another-copy.jpg` | Skipped as a duplicate of `holiday.jpg` |
+
 Only one of the identical incoming files is added. With Copy, both originals
 stay in the source folder. If **Keep duplicates** is selected, both incoming
 files are added:
@@ -229,6 +281,13 @@ Library/
 ├── 0002.jpg
 └── 0003.jpg
 ```
+
+With **Keep duplicates** selected:
+
+| Original file | Import result |
+|---|---|
+| `Incoming/holiday.jpg` | Added as `Library/0002.jpg` |
+| `Incoming/another-copy.jpg` | Added as `Library/0003.jpg` |
 
 In Tidy, turn on duplicate removal to keep the first matching file in the
 folder and remove later copies. Files with the same image content but
@@ -249,6 +308,12 @@ Before, with `first.jpg` modified earlier than `copy.jpg`:
 └── 0002.jpg</pre></td>
 </tr></tbody>
 </table>
+
+| Result in Photos | Original file or status |
+|---|---|
+| `0001.png` | `same-photo.png` (kept; different extension) |
+| `0002.jpg` | `first.jpg` (kept; older) |
+| — | `copy.jpg` (removed as a duplicate) |
 
 `copy.jpg` is removed. `same-photo.png` stays because its extension differs.
 
@@ -273,6 +338,13 @@ New photos/
 └── notes.txt</pre></td>
 </tr></tbody>
 </table>
+
+| Original file | Result |
+|---|---|
+| `Library/0001.jpg` | Removed before importing |
+| `Library/old-video.mp4` | Removed before importing |
+| `Library/notes.txt` | Kept |
+| `New photos/beach.png` | Added as `Library/0001.png` |
 
 ## Preview without changing files
 
@@ -323,6 +395,13 @@ generated or trash folders such as `@eaDir`, `.AppleDouble`, `.thumbnails`,
 └── 0001.jpg</pre></td>
 </tr></tbody>
 </table>
+
+| Source item | Result |
+|---|---|
+| `Photos/IMG_1.JPG` | Added as `Library/0001.jpg` |
+| `Photos/notes.pdf` | Left in `Photos`; not processed |
+| `Photos/._IMG_1.JPG` | Ignored as a macOS sidecar |
+| `Photos/@eaDir/thumbnail.jpg` | Ignored with the thumbnail folder |
 
 `notes.pdf` stays in the source folder; the sidecar and thumbnail folder are
 ignored.
