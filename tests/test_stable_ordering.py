@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from src.media_merge.constants import MODE_COPY_KEEP, MODE_INSIDE_FOLDER, MODE_MAIN_FOLDER
-from src.media_merge.media_ordering import organize_output
+from src.media_merge.media_ordering import collect_source_media, organize_output
 from src.media_merge.models import Logger, ProcessOptions, SourceFolder
 from src.media_merge.pipeline import process_media
 
@@ -160,6 +160,72 @@ class RawNamesKeepTheDocumentedRules(unittest.TestCase):
             self.assertEqual(
                 {p.read_text(): p.name for p in out.iterdir()},
                 {"c.jpg": "0001.jpg", "b.jpg": "0002.jpg", "a.jpg": "0003.jpg"},
+            )
+
+    def test_merge_groups_parenthetical_suffixes_before_image_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            names = (
+                "IMG_2.JPG",
+                "IMG_3.JPG",
+                "IMG_2 (1).JPG",
+                "IMG_3 (1).JPG",
+                "IMG_2 (2).JPG",
+                "IMG_3 (2).JPG",
+            )
+            for name in reversed(names):
+                (source / name).write_text(name)
+
+            ordered = [
+                path.name
+                for path, _created, _prefix in collect_source_media([SourceFolder(source)])
+            ]
+
+            self.assertEqual(ordered, list(names))
+
+    def test_merge_groups_parenthetical_suffixes_for_other_numbered_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            names = (
+                "2.jpg",
+                "3.jpg",
+                "2 (1).jpg",
+                "3 (1).jpg",
+                "2 (2).jpg",
+                "3 (2).jpg",
+            )
+            for name in reversed(names):
+                (source / name).write_text(name)
+
+            ordered = [
+                path.name
+                for path, _created, _prefix in collect_source_media([SourceFolder(source)])
+            ]
+
+            self.assertEqual(ordered, list(names))
+
+    def test_tidy_uses_parenthetical_group_before_number_and_mtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            names = (
+                "IMG_2.JPG",
+                "IMG_3.JPG",
+                "IMG_2 (1).JPG",
+                "IMG_3 (1).JPG",
+                "IMG_2 (2).JPG",
+                "IMG_3 (2).JPG",
+            )
+            for index, name in enumerate(names):
+                path = out / name
+                path.write_text(name)
+                stamp = BASE_TIME + len(names) - index
+                os.utime(path, (stamp, stamp))
+
+            organize_output(out, sort_by_file_mtime=True)
+
+            self.assertEqual(
+                {path.read_text(): path.name for path in out.iterdir()},
+                {name: f"{index:04d}.jpg" for index, name in enumerate(names, start=1)},
             )
 
 
