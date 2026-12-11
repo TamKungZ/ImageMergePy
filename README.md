@@ -169,15 +169,7 @@ Download the latest version for your operating system from [GitHub Releases](htt
 
 ### macOS
 
-- Install with Homebrew:
-
-  ```bash
-  brew tap TamKungZ/tap
-  brew trust TamKungZ/tap
-  brew install --cask imagemerge
-  ```
-
-- Or download the app bundle for Apple Silicon (`arm64`) or Intel (`x64`).
+- Download the app bundle for Apple Silicon (`arm64`) or Intel (`x64`).
   Direct-download bundles are not signed or notarized, so Gatekeeper may block
   them.
 

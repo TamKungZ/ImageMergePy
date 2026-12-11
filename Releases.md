@@ -13,6 +13,8 @@ Release notes:
   Windows accent colour, and Segoe UI Variable for Latin and Cyrillic languages.
 - Source folders are now set per row: click the prefix chip to edit it, or the
   cross to remove the folder.
+- Removed Homebrew distribution support; macOS builds remain available as
+  direct-download app bundles.
 
 ### Compatibility
 - Existing files already in the numbered output format keep their order.
