@@ -27,37 +27,7 @@ pip-wheel-metadata/
 nuitka-crash-report.xml
 src/media_merge/_embedded_fonts.py
 
-# Rust
-**/*.rs.bk
-*.pdb
-# Cargo.lock
-
-# C# / .NET
-[Bb]in/
-[Oo]bj/
-[Ll]og/
-[Ll]ogs/
-*.user
-*.suo
-*.userosscache
-*.sln.docstates
-*.vsidx
-.vs/
-*.rsuser
-*.nupkg
-*.snupkg
-.nuget/
-packages/
-project.lock.json
-artifacts/
-TestResults/
-[Tt]est[Rr]esult*/
-*.trx
-*.coverage
-*.coveragexml
-publish/
-*.publish.xml
-*.pubxml
+# Windows package outputs
 *.msix
 *.msixbundle
 *.appx

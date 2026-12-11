@@ -19,6 +19,7 @@ Release notes:
   available through Releases and the Ubuntu PPA.
 - Removed Flatpak and Snap distribution support; Linux `.deb`, `.rpm`,
   AppImage, and standalone ZIP packages remain available.
+- Removed the native C ABI SDK and its language bindings.
 
 ### Compatibility
 - Existing files already in the numbered output format keep their order.

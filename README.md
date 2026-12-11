@@ -195,8 +195,6 @@ write directly to the output folder.
 ## For developers
 
 Run from source with Python 3.10 or later, install the dependencies in
-`requirements.txt`, then launch with `python MainApp.py`. The native C ABI SDK
-for calling ImageMerge from other languages is documented in
-[`native/imagemerge-sdk`](native/imagemerge-sdk/README.md).
+`requirements.txt`, then launch with `python MainApp.py`.
 
 See [Releases.md](Releases.md) for version history.
