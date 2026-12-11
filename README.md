@@ -58,35 +58,35 @@ layouts covering merges, library updates, tidy, duplicates, and file handling.
 
 ## Sort priority
 
-For **Merge** (copy/move from input folders), compare top to bottom. Each
-extension is sorted separately; within an extension, filename classes are
-ordered as shown:
+For **Merge** (copy/move from input folders), compare top to bottom:
 
 ```text
 1. Media type: Images → Videos
 2. Extension, within each media type:
    ├─ Images: .png → .jpg → .jpeg → .webp → .bmp → .gif → .tiff
    └─ Videos: .mp4 → .mov → .mkv → .avi → .webm → .m4v → .wmv → .flv → .ts → .mts
-3. Filename class, within each extension:
+3. Parenthetical copy suffix group, within each extension:
+   no suffix → (1) → (2) → ...
+4. Filename class, within each suffix group:
    ├─ IMG + number → IMG number → timestamp → filename
    ├─ UUID/hash    → timestamp → filename
-   └─ Other names → parsed number → duplicate suffix → timestamp → filename
+   └─ Other names → parsed number → timestamp → filename
 ```
 
 `IMG + number` means a filename matching the app's `IMG` pattern, e.g.
 `IMG_2.jpg`; plain `2.jpg` is an **Other name**. For other names, the parser
 can extract a number from names such as `2.jpg`, `2-holiday.jpg`, and
 `holiday-2.jpg`; these sort numerically (`2` before `10`). A suffix such as
-`(1)` after the number is the next tie-breaker. Names with no parsed number
-(e.g. `holiday.jpg`, words in any language) sort after numbered names, then by
-timestamp and filename. UUID/hash names must match the app's recognized UUID
-or hexadecimal-hash patterns.
+`(1)` before the extension groups the file after unsuffixed names and before
+`(2)` files. UUID/hash names must match the app's recognized UUID or
+hexadecimal-hash patterns.
 
-Numbers sort ascending; timestamps sort oldest first. Merge uses the OS
-creation/change timestamp (`ctime`; its meaning varies by OS). Filename class
-comes before date, so an older UUID/hash file still follows an `IMG` file of
-the same extension. Input-folder order and input prefix do not affect sorting;
-the prefix is only added to the output name.
+Files without a parenthetical copy suffix come first, followed by `(1)`, `(2)`,
+and so on. Numbers sort ascending within each suffix group; timestamps sort
+oldest first. Merge uses the OS creation/change timestamp (`ctime`; its meaning
+varies by OS). Filename class comes before date, so an older UUID/hash file
+still follows an `IMG` file of the same extension. Input-folder order and input
+prefix do not affect sorting; the prefix is only added to the output name.
 
 After sorting, output numbering runs continuously from `0001` across extensions
 and input folders.
@@ -124,8 +124,8 @@ files already in the output folder:
 1. Files already in this format keep their order, sorted by number only. If a
    number is missing, later files move up to close the gap.
 2. Other files (new, or hand-named like `a.jpg`) go after them, sorted by media
-   type → extension → modification time (Tidy only) → number in the name →
-   filename.
+   type → extension → parenthetical suffix group → number in the name. In Tidy,
+   modification time breaks ties before the filename.
 3. A file is renamed only when its name has to change.
 
 ## Download and Install

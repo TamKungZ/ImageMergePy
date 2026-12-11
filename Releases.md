@@ -1,3 +1,26 @@
+Tag: v3.0.0
+Release title: v3.0.0 - Parenthetical Suffix Ordering
+Release notes:
+## ImageMerge v3.0.0
+
+### Highlights
+- Reordered files with numbered parenthetical suffixes into suffix groups:
+  unsuffixed files first, then `(1)`, `(2)`, and so on. Numbers within each
+  group are sorted numerically.
+- Applied the new grouping to Merge, Add to library, and Tidy sorting.
+
+### Compatibility
+- Existing files already in the numbered output format keep their order.
+- Hand-named files may receive different sequence numbers when organized.
+
+### Verification
+- `tests/test_stable_ordering.py` covers the new Merge and Tidy ordering.
+
+### License
+This project remains open-source under the **MIT License**.
+
+---
+
 Tag: v2.0.3
 Release title: v2.0.3 - Responsive Close During Processing
 Release notes:
