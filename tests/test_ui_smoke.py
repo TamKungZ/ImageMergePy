@@ -9,7 +9,6 @@ from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from src.media_merge.config import (
-    SUPPORTED_LANGS,
     WORKFLOW_INSIDE_FOLDER,
     WORKFLOW_MAIN_FOLDER,
     WORKFLOW_MERGE,
@@ -27,7 +26,7 @@ class UiSmokeTests(unittest.TestCase):
         window = App()
         self.addCleanup(window.close)
 
-        self.assertEqual(window.left_page_stack.count(), 2)
+        self.assertEqual(window.page_stack.count(), 2)
         self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
 
         for workflow, expected_page in (
@@ -37,22 +36,40 @@ class UiSmokeTests(unittest.TestCase):
         ):
             with self.subTest(workflow=workflow):
                 window._set_workflow(workflow)
-                self.assertEqual(window.left_page_stack.currentIndex(), expected_page)
+                self.assertEqual(window.page_stack.currentIndex(), expected_page)
 
-        current_language = window.i18n.lang
-        alternate_index = next(
-            (
-                index
-                for index in range(window.lang_selector.count())
-                if window.lang_selector.itemData(index) != current_language
-                and window.lang_selector.itemData(index) in SUPPORTED_LANGS
-            ),
-            None,
-        )
-        if alternate_index is not None:
-            window.lang_selector.setCurrentIndex(alternate_index)
-            self.assertEqual(window.i18n.lang, window.lang_selector.itemData(alternate_index))
+        alternate = next((code for code in window._lang_codes if code != window.i18n.lang), None)
+        if alternate is not None:
+            window._set_language(alternate)
+            self.assertEqual(window.i18n.lang, alternate)
             self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
+
+    def test_source_list_prefix_mode_warning_and_switch(self):
+        from pathlib import Path
+
+        from src.media_merge.constants import MODE_COPY_DELETE, MODE_COPY_KEEP
+
+        window = App()
+        self.addCleanup(window.close)
+
+        panel = window.merge_sources
+        self.assertTrue(panel.add(Path("/tmp/a")))
+        self.assertFalse(panel.add(Path("/tmp/a")))
+        panel.set_prefix(str(Path("/tmp/a")), "A")
+        self.assertEqual(panel.folders()[0].prefix, "A")
+        self.assertEqual(panel.prefix_of(str(Path("/tmp/a"))), "A")
+        panel.remove(str(Path("/tmp/a")))
+        self.assertEqual(panel.count(), 0)
+
+        window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_COPY_DELETE))
+        self.assertEqual(window._current_mode, MODE_COPY_DELETE)
+        self.assertFalse(window.mode_warning.isHidden())
+        window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_COPY_KEEP))
+        self.assertTrue(window.mode_warning.isHidden())
+
+        before = window.clear_output_opt.isChecked()
+        window.clear_output_opt.clicked.emit()
+        self.assertNotEqual(window.clear_output_opt.isChecked(), before)
 
     def test_close_during_job_is_deferred_until_worker_stops(self):
         window = App()

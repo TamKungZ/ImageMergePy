@@ -8,6 +8,11 @@ Release notes:
   unsuffixed files first, then `(1)`, `(2)`, and so on. Numbers within each
   group are sorted numerically.
 - Applied the new grouping to Merge, Add to library, and Tidy sorting.
+- Redesigned the interface in the Windows 11 style: navigation pane, settings
+  cards with toggle switches, light and dark themes that follow the system, the
+  Windows accent colour, and Segoe UI Variable for Latin and Cyrillic languages.
+- Source folders are now set per row: click the prefix chip to edit it, or the
+  cross to remove the folder.
 
 ### Compatibility
 - Existing files already in the numbered output format keep their order.
