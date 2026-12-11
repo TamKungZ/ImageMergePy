@@ -165,21 +165,25 @@ Tidy also closes gaps in an existing sequence:
 
 ## Names with `(1)` or `(2)`
 
-For numbered names, a parenthetical suffix sorts after the same base number.
-For example, Merge orders these files as shown; the suffix is not kept in the
-new filename:
+The parenthetical number groups files before the number in the filename:
+unsuffixed files first, then `(1)`, `(2)`, and so on. Within each group, the
+filename number sorts ascending. Merge orders these files as shown; the
+parenthetical suffix is not kept in the new filename:
 
 | Source file | Output file |
 |---|---|
 | `IMG_2.JPG` | `0001.jpg` |
-| `IMG_2 (1).JPG` | `0002.jpg` |
-| `IMG_2 (2).JPG` | `0003.jpg` |
-| `IMG_10.JPG` | `0004.jpg` |
+| `IMG_3.JPG` | `0002.jpg` |
+| `IMG_2 (1).JPG` | `0003.jpg` |
+| `IMG_3 (1).JPG` | `0004.jpg` |
+| `IMG_2 (2).JPG` | `0005.jpg` |
+| `IMG_3 (2).JPG` | `0006.jpg` |
 
-The same applies to names such as `2.jpg`, `2 (1).jpg`, and `10.jpg`. In Tidy,
-hand-named files with the same extension are ordered by modified time first;
-the number and suffix help break ties. A name such as `holiday (1).jpg` has no
-leading number, so it is treated like any other hand-named file.
+The same grouping applies to names such as `2.jpg`, `3.jpg`, `2 (1).jpg`, and
+`3 (1).jpg`. In Tidy, already-numbered output files keep their sequence. Among
+hand-named files of the same extension, suffix group comes first, then the
+number in the filename; modified time breaks ties. A name such as
+`holiday (1).jpg` is in the `(1)` group even though it has no leading number.
 
 ## Copy, move, or delete source files
 
