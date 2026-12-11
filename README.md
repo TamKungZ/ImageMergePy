@@ -151,17 +151,10 @@ Download the latest version for your operating system from [GitHub Releases](htt
   24.04, or 26.04:
 
   ```bash
-  sudo apt install -y curl gnupg software-properties-common
-  sudo rm -f /etc/apt/sources.list.d/tamkungz-stable.list
+  sudo apt install -y software-properties-common
   sudo add-apt-repository -y ppa:tamkungz/stable
-  sudo install -d -m 0755 /etc/apt/keyrings
-  curl -fsSL https://packages.tamkungz.me/gpg.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/tamkungz.gpg
   sudo apt update && sudo apt install -y imagemerge
   ```
-
-- Debian/Ubuntu and Fedora/RHEL users can also install from the
-  [TamKungZ package repository](https://packages.tamkungz.me/), which provides
-  copyable setup and install instructions.
 
 - Fedora and compatible distributions: install the `.rpm`.
 - AppImage, Flatpak, and Snap packages are also available in Releases.

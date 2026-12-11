@@ -15,6 +15,8 @@ Release notes:
   cross to remove the folder.
 - Removed Homebrew distribution support; macOS builds remain available as
   direct-download app bundles.
+- Removed the `packages.tamkungz.me` repository; Linux packages remain
+  available through Releases and the Ubuntu PPA.
 
 ### Compatibility
 - Existing files already in the numbered output format keep their order.
