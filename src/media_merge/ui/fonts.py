@@ -30,6 +30,7 @@ _FONT_FILE_NAMES = {
     "Noto Sans SC": "NotoSansSC[wght].ttf",
     "Noto Sans Arabic": "NotoSansArabic[wdth,wght].ttf",
 }
+_WINDOWS_UI_FONTS = ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI")
 _registered_families: dict[str, str] = {}
 
 
@@ -60,6 +61,10 @@ def _first_available(candidates, available) -> str | None:
 def setup_app_fonts(lang: str = DEFAULT_LANG) -> str:
     lang = (lang or DEFAULT_LANG).lower()
     available = set(QFontDatabase.families())
+    if os.name == "nt" and lang not in _LANGUAGE_FONT_FAMILY:
+        windows_font = _first_available(_WINDOWS_UI_FONTS, available)
+        if windows_font:
+            return windows_font
     preferred_family = _LANGUAGE_FONT_FAMILY.get(lang, "Noto Sans")
     bundled = _load_bundled_font(preferred_family)
     if bundled:

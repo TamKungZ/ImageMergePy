@@ -3,11 +3,12 @@ from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QPushButton, QTextEd
 
 from ..constants import APP_FALLBACK_TITLE, IMAGE_EXTS, LANGUAGE_NATIVE_NAMES, VIDEO_EXTS
 from ..metadata import APP_METADATA
+from . import theme
 
 _ABOUT_TEMPLATE = """\
 <div style="line-height:1.45;">
   <h2 style="margin:0 0 6px 0;">{app_name}</h2>
-  <p style="margin:0 0 12px 0; color:#4a5a76;">{app_desc}</p>
+  <p style="margin:0 0 12px 0; color:{muted};">{app_desc}</p>
 
   <table style="margin:0 0 12px 0;" cellpadding="2" cellspacing="0">
     <tr><td><b>Version:</b></td><td>{version}</td></tr>
@@ -39,6 +40,7 @@ def build_about_html(t, lang_codes) -> str:
     return _ABOUT_TEMPLATE.format(
         app_name=APP_METADATA.get("app_name") or APP_FALLBACK_TITLE,
         app_desc=t("app_desc"),
+        muted=theme.current().text2,
         version=APP_METADATA.get("product_version") or APP_METADATA.get("file_version") or "-",
         company=APP_METADATA.get("company_name") or "-",
         license_note=APP_METADATA.get("copyright") or "MIT License",
@@ -56,7 +58,7 @@ def show_about_dialog(parent, t, lang_codes) -> None:
     dialog.resize(700, 520)
 
     layout = QVBoxLayout(dialog)
-    layout.setContentsMargins(16, 14, 16, 14)
+    layout.setContentsMargins(20, 20, 20, 16)
     layout.setSpacing(12)
 
     about_text = QTextEdit(dialog)
@@ -70,6 +72,7 @@ def show_about_dialog(parent, t, lang_codes) -> None:
     buttons = QHBoxLayout()
     buttons.addStretch(1)
     ok_button = QPushButton("OK", dialog)
+    ok_button.setDefault(True)
     ok_button.setFixedWidth(104)
     ok_button.clicked.connect(dialog.accept)
     buttons.addWidget(ok_button)

@@ -1,154 +1,113 @@
-from .theme import (
-    C_ACCENT,
-    C_ACCENT_HOVER,
-    C_ACCENT_PRESSED,
-    C_ACCENT_SOFT,
-    C_BG,
-    C_BORDER,
-    C_BORDER2,
-    C_DANGER,
-    C_DANGER_SOFT,
-    C_DISABLED,
-    C_LOG_BG,
-    C_LOG_TEXT,
-    C_SIDEBAR,
-    C_SIDEBAR,
-    C_SIDEBAR_ACTIVE,
-    C_SIDEBAR_HOVER,
-    C_SIDEBAR_MUTED,
-    C_SIDEBAR_TEXT,
-    C_SIDEBAR_HOVER,
-    C_SIDEBAR_MUTED,
-    C_SIDEBAR_TEXT,
-    C_SURFACE,
-    C_SURFACE2,
-    C_SURFACE3,
-    C_TEXT,
-    C_TEXT2,
-    C_TEXT3,
-)
+from . import theme
 
 
-def global_stylesheet(font_family: str) -> str:
+def global_stylesheet(font_family: str, p: theme.Palette | None = None) -> str:
+    p = p or theme.current()
     ff = font_family
     return f"""
     * {{ font-family: "{ff}"; }}
-    QMainWindow, QWidget#central {{ background: {C_BG}; }}
-    QToolTip {{ background: {C_TEXT}; color: #ffffff; border: none; padding: 5px 8px; }}
+    QMainWindow, QWidget#central, QDialog, QMessageBox {{ background: {p.bg}; }}
+    QLabel {{ color: {p.text}; }}
+    QToolTip {{
+        background: {p.card}; color: {p.text}; border: 1px solid {p.control_border};
+        border-radius: 4px; padding: 4px 8px; font-size: 13px;
+    }}
 
-    /* ---------- sidebar ---------- */
-    QWidget#sidebar {{ background: {C_SIDEBAR}; }}
-    QLabel#brandName {{ color: {C_SIDEBAR_TEXT}; font-size: 22px; font-weight: 700; }}
-    QLabel#brandTag {{ color: {C_SIDEBAR_MUTED}; font-size: 12px; }}
-    QLabel#sidebarCaption {{ color: {C_SIDEBAR_MUTED}; font-size: 11px; font-weight: 700; }}
-    QWidget#navItem {{ background: transparent; border-radius: 10px; }}
-    QWidget#navItem:hover {{ background: {C_SIDEBAR_HOVER}; }}
-    QWidget#navItem[active="true"] {{ background: {C_SIDEBAR_ACTIVE}; }}
-    QComboBox#langSelector {{
-        background: {C_SURFACE}; color: {C_TEXT}; border: 1px solid {C_BORDER2};
-        border-radius: 8px; padding: 6px 10px; font-size: 13px;
-    }}
-    QComboBox#langSelector QAbstractItemView {{
-        background: {C_SURFACE}; color: {C_TEXT}; border: 1px solid {C_BORDER2};
-        selection-background-color: {C_ACCENT_SOFT}; selection-color: {C_TEXT};
-    }}
-    QPushButton#sidebarBtn {{
-        background: transparent; color: {C_SIDEBAR_MUTED}; border: none; border-radius: 8px;
-        padding: 8px 10px; font-size: 13px; font-weight: 600; text-align: left;
-    }}
-    QPushButton#sidebarBtn:hover {{ background: {C_SIDEBAR_HOVER}; color: {C_SIDEBAR_TEXT}; }}
+    /* ---------- navigation ---------- */
+    QWidget#sidebar {{ background: {p.bg}; }}
+    QLabel#brandName {{ color: {p.text}; font-size: 15px; font-weight: 600; }}
 
-    /* ---------- pages ---------- */
-    QScrollArea#pageScroll {{ background: {C_BG}; border: none; }}
-    QWidget#pageBody {{ background: {C_BG}; }}
-    QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-    QScrollBar::handle:vertical {{ background: {C_BORDER2}; border-radius: 4px; min-height: 28px; }}
-    QScrollBar::handle:vertical:hover {{ background: {C_TEXT3}; }}
+    /* ---------- page ---------- */
+    QScrollArea#pageScroll {{ background: {p.bg}; border: none; }}
+    QWidget#pageBody {{ background: {p.bg}; }}
+    QLabel#pageTitle {{ color: {p.text}; font-size: 28px; font-weight: 600; }}
+    QLabel#pageDesc {{ color: {p.text2}; font-size: 14px; }}
+    QLabel#sectionLabel {{ color: {p.text}; font-size: 14px; font-weight: 600; padding-top: 10px; }}
+    QLabel#hint {{ color: {p.text2}; font-size: 12px; }}
+    QLabel#cardTitle {{ color: {p.text}; font-size: 14px; }}
+    QLabel#cardDesc {{ color: {p.text2}; font-size: 12px; }}
+    QLabel#cardTitle:disabled, QLabel#cardDesc:disabled {{ color: {p.text_disabled}; }}
+    QLabel#rowPath {{ color: {p.text}; font-size: 14px; }}
+    QLabel#dropText {{ color: {p.text2}; font-size: 14px; }}
+    QLabel#infoText {{ color: {p.text}; font-size: 14px; }}
+
+    QFrame#sourcePanel {{ background: {p.card}; border: 1px solid {p.card_border}; border-radius: 4px; }}
+    QFrame#sourcePanel[dragOver="true"] {{ border: 1px solid {p.accent}; }}
+    QFrame#divider {{ background: {p.divider}; border: none; }}
+    QScrollArea#listScroll {{ background: transparent; border: none; }}
+    QWidget#listBody {{ background: transparent; }}
+
+    QScrollBar:vertical {{ background: transparent; width: 12px; margin: 2px; }}
+    QScrollBar::handle:vertical {{ background: {p.scroll_handle}; border-radius: 3px; min-height: 32px; margin: 0 3px; }}
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
     QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
 
-    QLabel#pageTitle {{ color: {C_TEXT}; font-size: 26px; font-weight: 700; }}
-    QLabel#pageDesc {{ color: {C_TEXT3}; font-size: 14px; }}
-    QFrame#card {{ background: {C_SURFACE}; border: 1px solid {C_BORDER}; border-radius: 12px; }}
-    QLabel#stepBadge {{
-        background: {C_ACCENT_SOFT}; color: {C_ACCENT}; border-radius: 12px;
-        font-size: 12px; font-weight: 700;
+    /* ---------- controls ---------- */
+    QComboBox#cardCombo {{
+        background: {p.control}; color: {p.text}; border: 1px solid {p.control_border};
+        border-bottom-color: {p.control_border_bottom}; border-radius: 4px;
+        padding: 5px 30px 5px 12px; font-size: 14px;
     }}
-    QLabel#stepTitle {{ color: {C_TEXT}; font-size: 15px; font-weight: 700; }}
-    QLabel#hint {{ color: {C_TEXT3}; font-size: 12px; }}
-    QLabel#optionTitle {{ color: {C_TEXT}; font-size: 14px; font-weight: 600; }}
-    QLabel#optionTitle:disabled {{ color: {C_DISABLED}; }}
-    QLabel#hint:disabled {{ color: {C_DISABLED}; }}
+    QComboBox#cardCombo:hover {{ background: {p.control_hover}; }}
+    QComboBox#cardCombo::drop-down {{ border: none; width: 0; }}
+    QComboBox#cardCombo QAbstractItemView {{
+        background: {p.card}; color: {p.text}; border: 1px solid {p.control_border}; outline: 0; padding: 4px;
+        selection-background-color: {p.nav_selected}; selection-color: {p.text};
+    }}
+    QComboBox#cardCombo QAbstractItemView::item {{ min-height: 32px; padding-left: 8px; border-radius: 4px; }}
+    QComboBox#cardCombo QAbstractItemView::item:hover {{ background: {p.nav_hover}; }}
 
-    QLineEdit#pathInput {{
-        background: {C_SURFACE2}; border: 1px solid {C_BORDER2}; border-radius: 8px;
-        color: {C_TEXT}; padding: 9px 12px; font-size: 14px;
+    QMenu {{
+        background: {p.card}; color: {p.text}; border: 1px solid {p.control_border};
+        border-radius: 8px; padding: 4px; font-size: 14px;
+    }}
+    QMenu::item {{ padding: 7px 14px 7px 12px; margin: 1px 2px; border-radius: 4px; }}
+    QMenu::item:selected {{ background: {p.nav_hover}; color: {p.text}; }}
+    QMenu::indicator {{ width: 14px; height: 14px; margin-left: 4px; }}
+
+    QLineEdit {{
+        background: {p.control}; color: {p.text}; border: 1px solid {p.control_border};
+        border-bottom-color: {p.control_strong}; border-radius: 4px; padding: 5px 10px; font-size: 14px;
+        selection-background-color: {p.accent}; selection-color: {p.on_accent};
+    }}
+    QLineEdit:focus {{ border-bottom: 2px solid {p.accent}; }}
+
+    QDialog QPushButton {{
+        background: {p.control}; color: {p.text}; border: 1px solid {p.control_border};
+        border-bottom-color: {p.control_border_bottom}; border-radius: 4px;
+        padding: 5px 14px; font-size: 14px; min-width: 64px;
+    }}
+    QDialog QPushButton:hover {{ background: {p.control_hover}; }}
+    QDialog QPushButton:pressed {{ background: {p.control_pressed}; }}
+    QDialog QPushButton:default {{ background: {p.accent}; color: {p.on_accent}; border-color: {p.accent}; font-weight: 600; }}
+    QDialog QPushButton:default:hover {{ background: {p.accent_hover}; border-color: {p.accent_hover}; }}
+    QDialog QTextEdit {{
+        background: {p.card}; color: {p.text}; border: 1px solid {p.card_border}; border-radius: 4px; padding: 8px;
     }}
 
-    /* ---------- folder list ---------- */
-    QFrame#listBox {{ background: {C_SURFACE}; border: 1px solid {C_BORDER2}; border-radius: 10px; }}
-    QFrame#listBox[dragOver="true"] {{ background: {C_ACCENT_SOFT}; border: 1px dashed {C_ACCENT}; }}
-    QWidget#listHeader {{ background: {C_SURFACE2}; border-top-left-radius: 10px; border-top-right-radius: 10px; }}
-    QLabel#listHeaderText {{ color: {C_TEXT3}; font-size: 12px; font-weight: 700; }}
-    QLabel#listEmpty {{ color: {C_TEXT3}; font-size: 14px; }}
-    QWidget#sourceRow {{ background: transparent; border-bottom: 1px solid {C_BORDER}; }}
-    QWidget#sourceRow:hover {{ background: {C_SURFACE2}; }}
-    QWidget#sourceRow[selected="true"] {{ background: {C_ACCENT_SOFT}; }}
-    QLabel#rowPath {{ color: {C_TEXT}; font-size: 14px; }}
-    QPushButton#rowRemoveBtn {{
-        background: transparent; color: {C_TEXT3}; border: none; border-radius: 6px; font-size: 12px;
-    }}
-    QPushButton#rowRemoveBtn:hover {{ background: {C_DANGER_SOFT}; color: {C_DANGER}; }}
-
-    /* ---------- buttons ---------- */
-    QPushButton#primaryBtn {{
-        background: {C_ACCENT}; color: #ffffff; border: 1px solid {C_ACCENT}; border-radius: 8px;
-        padding: 7px 14px; font-size: 13px; font-weight: 600;
-    }}
-    QPushButton#primaryBtn:hover {{ background: {C_ACCENT_HOVER}; border-color: {C_ACCENT_HOVER}; }}
-    QPushButton#primaryBtn:pressed {{ background: {C_ACCENT_PRESSED}; border-color: {C_ACCENT_PRESSED}; }}
-    QPushButton#primaryBtn:disabled {{ background: {C_SURFACE3}; border-color: {C_SURFACE3}; color: {C_DISABLED}; }}
-
-    QPushButton#secondaryBtn {{
-        background: {C_SURFACE}; color: {C_TEXT}; border: 1px solid {C_BORDER2}; border-radius: 8px;
-        padding: 7px 14px; font-size: 13px; font-weight: 600;
-    }}
-    QPushButton#secondaryBtn:hover {{ background: {C_SURFACE2}; }}
-    QPushButton#secondaryBtn:pressed {{ background: {C_SURFACE3}; }}
-    QPushButton#secondaryBtn:disabled {{ color: {C_DISABLED}; border-color: {C_BORDER}; }}
-
-    QPushButton#quietBtn, QPushButton#dangerQuietBtn {{
-        background: transparent; color: {C_TEXT2}; border: none; border-radius: 8px;
-        padding: 7px 10px; font-size: 13px; font-weight: 600;
-    }}
-    QPushButton#quietBtn:hover {{ background: {C_SURFACE2}; color: {C_TEXT}; }}
-    QPushButton#dangerQuietBtn:hover {{ background: {C_DANGER_SOFT}; color: {C_DANGER}; }}
-    QPushButton#quietBtn:disabled, QPushButton#dangerQuietBtn:disabled {{ color: {C_DISABLED}; }}
-
-    QPushButton#startBtn {{
-        background: {C_ACCENT}; color: #ffffff; border: 1px solid {C_ACCENT}; border-radius: 10px;
-        padding: 11px 28px; font-size: 16px; font-weight: 700; min-width: 150px;
-    }}
-    QPushButton#startBtn:hover {{ background: {C_ACCENT_HOVER}; border-color: {C_ACCENT_HOVER}; }}
-    QPushButton#startBtn:pressed {{ background: {C_ACCENT_PRESSED}; border-color: {C_ACCENT_PRESSED}; }}
-    QPushButton#startBtn:disabled {{ background: {C_SURFACE3}; border-color: {C_SURFACE3}; color: {C_DISABLED}; }}
-
-    /* ---------- action bar + log ---------- */
-    QWidget#actionBar {{ background: {C_SURFACE}; border-top: 1px solid {C_BORDER}; }}
-    QLabel#statusText {{ color: {C_TEXT}; font-size: 14px; font-weight: 600; }}
-    QWidget#statChip {{ background: {C_SURFACE2}; border-radius: 12px; }}
-    QLabel#chipLabel {{ color: {C_TEXT3}; font-size: 12px; }}
-    QProgressBar {{ background: transparent; border: none; }}
-    QProgressBar::chunk {{ background: {C_ACCENT}; }}
-    QWidget#logPanel {{ background: {C_LOG_BG}; }}
-    QLabel#logTitle {{ color: {C_LOG_TEXT}; font-size: 12px; font-weight: 700; }}
+    /* ---------- command bar + log ---------- */
+    QWidget#actionBar {{ background: {p.bg}; border-top: 1px solid {p.divider}; }}
+    QLabel#statusText {{ color: {p.text}; font-size: 14px; }}
+    QLabel#statusText[kind="success"] {{ color: {p.success}; }}
+    QLabel#statusText[kind="warning"] {{ color: {p.warning}; }}
+    QLabel#statusText[kind="error"] {{ color: {p.danger}; }}
+    QWidget#statChip {{ background: {p.card}; border: 1px solid {p.card_border}; border-radius: 4px; }}
+    QLabel#chipLabel {{ color: {p.text2}; font-size: 12px; }}
+    QLabel#chipValue {{ color: {p.text}; font-size: 13px; font-weight: 600; }}
+    QLabel#chipValue[tone="success"] {{ color: {p.success}; }}
+    QLabel#chipValue[tone="warning"] {{ color: {p.warning}; }}
+    QLabel#chipValue[tone="danger"] {{ color: {p.danger}; }}
+    QProgressBar {{ background: {p.divider}; border: none; }}
+    QProgressBar::chunk {{ background: {p.accent}; border-radius: 1px; }}
+    QFrame#logPanel {{ background: {p.log_bg}; border-radius: 8px; }}
+    QLabel#logTitle {{ color: {p.log_muted}; font-size: 12px; font-weight: 600; }}
     QPushButton#logClearBtn {{
-        background: transparent; color: {C_LOG_TEXT}; border: none; border-radius: 6px;
+        background: transparent; color: {p.log_text}; border: none; border-radius: 4px;
         padding: 3px 8px; font-size: 12px;
     }}
-    QPushButton#logClearBtn:hover {{ background: #1f2736; }}
+    QPushButton#logClearBtn:hover {{ background: {p.log_hover}; }}
     QTextEdit#logText {{
-        background: {C_LOG_BG}; color: {C_LOG_TEXT}; border: none; padding: 4px 18px 10px 18px; font-size: 12px;
-        font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", "Courier New", monospace;
+        background: transparent; color: {p.log_text}; border: none; padding: 2px 14px 10px 14px; font-size: 12px;
+        font-family: "Cascadia Mono", "Cascadia Code", "JetBrains Mono", "Consolas", "Courier New", monospace;
     }}
     """
