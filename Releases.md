@@ -17,6 +17,8 @@ Release notes:
   direct-download app bundles.
 - Removed the `packages.tamkungz.me` repository; Linux packages remain
   available through Releases and the Ubuntu PPA.
+- Removed Flatpak and Snap distribution support; Linux `.deb`, `.rpm`,
+  AppImage, and standalone ZIP packages remain available.
 
 ### Compatibility
 - Existing files already in the numbered output format keep their order.

@@ -62,22 +62,15 @@ jobs:
           for path in \
             app_metadata.json Releases.md requirements.txt \
             scripts/build_nuitka.py scripts/smoke_gui.py \
-            assets/icons/app-icon-1024.png assets/icons/app-icon.ico \
-            packaging/flatpak/me.tamkungz.ImageMerge.yml; do
+            assets/icons/app-icon-1024.png assets/icons/app-icon.ico; do
             if [ ! -e "$path" ]; then
               echo "::error::Missing file required by the build: $path"
               failed=1
             fi
           done
 
-          if [ ! -f snap/snapcraft.yaml ] && [ ! -f snapcraft.yaml ] \
-             && [ ! -f build-aux/snap/snapcraft.yaml ] && [ ! -f .snapcraft.yaml ]; then
-            echo "::error::Missing snapcraft.yaml (looked in snap/, repo root, build-aux/snap/)."
-            failed=1
-          fi
-
-          # Needed later by the manual publish-* workflows. Warn now, not on release day.
-          for path in packaging/flathub/me.tamkungz.ImageMerge.yml scripts/build_launchpad_source.py; do
+          # Needed by the manual Launchpad publish workflow. Warn now, not on release day.
+          for path in scripts/build_launchpad_source.py; do
             if [ ! -e "$path" ]; then
               echo "::warning::Missing file used by a later publish workflow: $path"
             fi
@@ -210,30 +203,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ruby ruby-dev rpm flatpak flatpak-builder squashfs-tools appstream snapd
-          # Not packaged on every Ubuntu release; the Flatpak step falls back to `appstreamcli compose`.
-          sudo apt-get install -y appstream-compose || echo "appstream-compose not available; using appstreamcli compose fallback"
-          if ! command -v snapcraft >/dev/null 2>&1; then
-            sudo snap install snapcraft --classic
-          fi
-          sudo systemctl start snapd.socket snapd.service >/dev/null 2>&1 || true
-          sudo snap wait system seed.loaded >/dev/null 2>&1 || true
-
-          if ! snap list core22 >/dev/null 2>&1; then
-            for attempt in 1 2 3; do
-              if sudo snap install core22 --channel=latest/stable; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "Failed to install required snap base 'core22' after retries"
-                exit 1
-              fi
-              echo "Retrying core22 installation ($attempt/3)..."
-              sudo systemctl restart snapd.service >/dev/null 2>&1 || true
-              sleep $((attempt * 10))
-            done
-          fi
-
+          sudo apt-get install -y ruby ruby-dev rpm squashfs-tools
           sudo gem install --no-document fpm
           curl --fail --location --retry 3 --retry-delay 5 -o appimagetool "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x appimagetool
@@ -519,109 +489,6 @@ jobs:
             fi
             xvfb-run -a timeout --kill-after=5s 30s env IMAGEMERGE_GUI_SMOKE=1 QT_QPA_PLATFORM=xcb imagemerge
           '
-
-      - name: Build Linux Flatpak bundle
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          VERSION="${RELEASE_TAG#v}"
-
-          DIST_DIR=""
-          for candidate in "dist/linux/MainApp.dist" "dist/linux/ImageMerge.dist"; do
-            if [ -d "$candidate" ]; then DIST_DIR="$candidate"; break; fi
-          done
-          if [ -z "$DIST_DIR" ]; then
-            echo "Missing Linux dist folder (MainApp.dist/ImageMerge.dist)"
-            exit 1
-          fi
-
-          ARCH_RAW="$(uname -m)"
-          case "$ARCH_RAW" in
-            x86_64|amd64) ARCH_LABEL="x64" ;;
-            aarch64|arm64) ARCH_LABEL="arm64" ;;
-            armv7l|armv6l|arm) ARCH_LABEL="arm" ;;
-            i386|i686|x86) ARCH_LABEL="x86" ;;
-            *) ARCH_LABEL="x64" ;;
-          esac
-
-          rm -rf packaging/flatpak/flatpak-src flatpak-build-dir flatpak-repo
-          mkdir -p packaging/flatpak/flatpak-src flatpak-repo release_assets
-          cp -a "$DIST_DIR"/. packaging/flatpak/flatpak-src/
-
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-
-          if ! command -v appstream-compose >/dev/null 2>&1; then
-            if command -v appstreamcli >/dev/null 2>&1; then
-              mkdir -p .ci-bin
-              printf '%s\n' '#!/usr/bin/env bash' 'exec appstreamcli compose "$@"' > .ci-bin/appstream-compose
-              chmod +x .ci-bin/appstream-compose
-              export PATH="$PWD/.ci-bin:$PATH"
-            fi
-          fi
-
-          FLATPAK_BRANCH="stable"
-          flatpak-builder --user --install-deps-from=flathub --force-clean --default-branch="$FLATPAK_BRANCH" --repo=flatpak-repo flatpak-build-dir packaging/flatpak/me.tamkungz.ImageMerge.yml
-          flatpak build-bundle flatpak-repo "release_assets/ImageMerge-linux-${ARCH_LABEL}.flatpak" me.tamkungz.ImageMerge "$FLATPAK_BRANCH"
-
-      - name: Build Linux Snap package
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          VERSION="${RELEASE_TAG#v}"
-
-          DIST_DIR=""
-          for candidate in "dist/linux/MainApp.dist" "dist/linux/ImageMerge.dist"; do
-            if [ -d "$candidate" ]; then DIST_DIR="$candidate"; break; fi
-          done
-          if [ -z "$DIST_DIR" ]; then
-            echo "Missing Linux dist folder (MainApp.dist/ImageMerge.dist)"
-            exit 1
-          fi
-
-          ARCH_RAW="$(uname -m)"
-          case "$ARCH_RAW" in
-            x86_64|amd64) ARCH_LABEL="x64" ;;
-            aarch64|arm64) ARCH_LABEL="arm64" ;;
-            armv7l|armv6l|arm) ARCH_LABEL="arm" ;;
-            i386|i686|x86) ARCH_LABEL="x86" ;;
-            *) ARCH_LABEL="x64" ;;
-          esac
-
-          rm -rf snap-src
-          mkdir -p snap-src release_assets
-          cp -a "$DIST_DIR"/. snap-src/
-
-          rm -f ./*.snap
-          export SNAPCRAFT_PROJECT_VERSION="$VERSION"
-
-          SNAP_BUILD_OK=0
-          for attempt in 1 2 3; do
-            if snapcraft pack --destructive-mode; then
-              SNAP_BUILD_OK=1
-              break
-            fi
-
-            echo "snapcraft pack failed (attempt ${attempt}/3), retrying..."
-            sudo snap install core22 --channel=latest/stable >/dev/null 2>&1 || true
-            sudo systemctl restart snapd.service >/dev/null 2>&1 || true
-            sleep $((attempt * 12))
-          done
-
-          if [ "$SNAP_BUILD_OK" -ne 1 ]; then
-            echo "Snap build failed after retries"
-            exit 1
-          fi
-
-          SNAP_FILE=""
-          for f in ./*.snap; do
-            if [ -f "$f" ]; then SNAP_FILE="$f"; break; fi
-          done
-          if [ -z "$SNAP_FILE" ]; then
-            echo "Snap build did not produce a .snap file"
-            exit 1
-          fi
-
-          mv "$SNAP_FILE" "release_assets/ImageMerge-linux-${ARCH_LABEL}.snap"
 
       - name: Install WiX Toolset
         if: runner.os == 'Windows'
@@ -1123,8 +990,6 @@ jobs:
             ImageMerge-linux-x64.deb
             ImageMerge-linux-x64.rpm
             ImageMerge-linux-x64.AppImage
-            ImageMerge-linux-x64.flatpak
-            ImageMerge-linux-x64.snap
             ImageMerge-linux-x64.zip
             ImageMerge-windows-x64.msi
             ImageMergeGUI-windows-x64-msstore.msi

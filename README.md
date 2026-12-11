@@ -157,7 +157,7 @@ Download the latest version for your operating system from [GitHub Releases](htt
   ```
 
 - Fedora and compatible distributions: install the `.rpm`.
-- AppImage, Flatpak, and Snap packages are also available in Releases.
+- AppImage packages are also available in Releases.
 - The `.deb`, `.rpm`, and PPA packages provide the `imagemerge` command.
 
 ### macOS
