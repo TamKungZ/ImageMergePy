@@ -26,10 +26,7 @@ from .layout import AppLayoutMixin
 from .localization import AppLocalizationMixin
 from .pages import PagesMixin
 from .run_panel import RunPanelMixin
-from .styles import global_stylesheet
-from .theme import C_DANGER, C_SUCCESS, C_TEXT, C_WARNING
-
-_STATUS_COLORS = {"idle": C_TEXT, "info": C_TEXT, "success": C_SUCCESS, "warning": C_WARNING, "error": C_DANGER}
+from .widgets import fade_in, repolish
 
 
 class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMainWindow):
@@ -39,8 +36,8 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self.t = self.i18n.t
 
         self.setWindowTitle(self.t("app_title") or APP_FALLBACK_TITLE)
-        self.resize(1180, 760)
-        self.setMinimumSize(1000, 660)
+        self.resize(1120, 740)
+        self.setMinimumSize(980, 640)
 
         self._current_mode: str = MODE_COPY_KEEP
         self._current_workflow: str = WORKFLOW_MERGE
@@ -55,18 +52,16 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
 
         self.font_family = setup_app_fonts(self.i18n.lang)
         self._lang_codes = sorted(SUPPORTED_LANGS, key=lambda code: (code != DEFAULT_LANG, code))
-        self._apply_palette()
+        self._init_theme()
         self._build_ui()
 
     # ------------------------------------------------------------ language / about
-    def _on_lang_selector_changed(self):
-        lang = self.lang_selector.currentData()
+    def _set_language(self, lang: str):
         if lang not in SUPPORTED_LANGS or lang == self.i18n.lang:
             return
         self.i18n.lang = lang
         self.font_family = setup_app_fonts(lang)
-        self._apply_palette()
-        self.setStyleSheet(global_stylesheet(self.font_family))
+        self._apply_theme()
         self._retranslate_ui()
 
     def show_about_popup(self):
@@ -83,9 +78,8 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
 
     def _apply_organizer_state(self):
         is_inside = self._current_workflow == WORKFLOW_INSIDE_FOLDER
-        self.org_step_import.setVisible(not is_inside)
+        self.main_sources.setVisible(not is_inside)
         self.org_remove_duplicates_opt.setVisible(is_inside)
-        self.org_step_options.set_number(2 if is_inside else 3)
         self._sync_duplicate_option_state()
 
     def _sync_duplicate_option_state(self, *_args):
@@ -100,11 +94,12 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self.open_btn.setVisible(False)
         self._apply_organizer_state()
         self._retranslate_ui()
+        if self.isVisible():
+            fade_in(self.page_stack.currentWidget())
 
-    def _on_mode_card_clicked(self, mode_key: str):
+    def _on_mode_changed(self, mode_key: str):
         self._current_mode = mode_key
-        for key, card in self.mode_cards.items():
-            card.set_selected(key == mode_key)
+        self.mode_warning.setVisible(mode_key == MODE_COPY_DELETE)
 
     # ------------------------------------------------------------ status / readiness
     def _is_ready(self) -> bool:
@@ -116,9 +111,10 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self.start_btn.setEnabled(self._is_ready() and not self.is_running)
 
     def _set_status(self, text: str, kind: str = "idle"):
-        color = _STATUS_COLORS.get(kind, C_TEXT)
         self.status_label.setText(text)
-        self.status_label.setStyleSheet(f"font-size:14px; font-weight:600; color:{color};")
+        self.status_label.setProperty("kind", kind)
+        repolish(self.status_label)
+        self.status_icon.set_kind(None if kind == "idle" else kind)
 
     def _idle_summary(self) -> str:
         t, workflow = self.t, self._current_workflow
@@ -147,13 +143,6 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self._refresh_run_summary()
 
     # ------------------------------------------------------------ folders
-    def _on_merge_selection_changed(self, has_selection: bool):
-        self.edit_prefix_btn.setEnabled(has_selection)
-        self.remove_btn.setEnabled(has_selection)
-
-    def _on_main_selection_changed(self, has_selection: bool):
-        self.main_remove_btn.setEnabled(has_selection)
-
     def _add_source_folder(self, panel):
         folder = QFileDialog.getExistingDirectory(self, self.t("dlg_select_input"))
         if not folder:
@@ -171,13 +160,10 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         )
         return normalize_prefix(value) if accepted else None
 
-    def edit_selected_prefix(self):
-        if not self.merge_sources.selected_path:
-            QMessageBox.warning(self, self.t("app_title"), self.t("msg_select_folder_first"))
-            return
-        new_prefix = self.prompt_prefix(self.merge_sources.selected_prefix())
+    def edit_prefix(self, path_str: str):
+        new_prefix = self.prompt_prefix(self.merge_sources.prefix_of(path_str))
         if new_prefix is not None:
-            self.merge_sources.set_selected_prefix(new_prefix)
+            self.merge_sources.set_prefix(path_str, new_prefix)
 
     def choose_output_folder(self):
         key = "dlg_select_output" if self._current_workflow == WORKFLOW_MERGE else "dlg_select_target"
@@ -187,8 +173,8 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
 
     def _set_output_path(self, path_text: str):
         self._output_path = path_text.strip()
-        self.output_input.setText(self._output_path)
-        self.main_output_input.setText(self._output_path)
+        self.output_card.set_path(self._output_path)
+        self.main_output_card.set_path(self._output_path)
         if hasattr(self, "open_btn"):
             self.open_btn.setVisible(False)
         self._refresh_run_summary()
