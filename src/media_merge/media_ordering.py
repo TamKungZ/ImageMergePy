@@ -50,6 +50,9 @@ def build_output_name(index: int, ext: str, prefix: str = "") -> str:
 
 def split_existing_prefix_and_number(path: Path) -> tuple[str, int]:
     stem = path.stem
+    suffix_match = re.search(r"\s*\(\d+\)$", stem)
+    if suffix_match:
+        stem = stem[:suffix_match.start()].rstrip()
     match = re.match(r"^(?:(.+?)-)?(\d+)$", stem)
     if match:
         prefix = normalize_prefix(match.group(1) or "")
@@ -60,17 +63,29 @@ def split_existing_prefix_and_number(path: Path) -> tuple[str, int]:
     return "", 99999999
 
 
-def split_numbered_stem(path: Path) -> tuple[int, int]:
+def split_numbered_stem(path: Path) -> tuple[int, int | None]:
     stem = path.stem.strip()
-    match = re.match(r"^(?:(.+?)-)?(\d+)(?:\s*\((\d+)\))?$", stem)
+    suffix_match = re.match(r"^(.*?)(?:\s*\((\d+)\))$", stem)
+    suffix_number = None
+    if suffix_match:
+        stem = suffix_match.group(1).rstrip()
+        suffix_number = int(suffix_match.group(2))
+
+    img_match = IMG_NUMBER_RE.match(stem)
+    if img_match:
+        return int(img_match.group(2)), suffix_number
+
+    match = re.match(r"^(?:(.+?)-)?(\d+)$", stem)
     if match:
-        duplicate_index = int(match.group(3) or 0)
-        return int(match.group(2)), duplicate_index
-    match_number = re.match(r"^(\d+)(?:\s*\((\d+)\))?", stem)
+        return int(match.group(2)), suffix_number
+    match_number = re.match(r"^(\d+)", stem)
     if match_number:
-        duplicate_index = int(match_number.group(2) or 0)
-        return int(match_number.group(1)), duplicate_index
-    return 99999999, 99999999
+        return int(match_number.group(1)), suffix_number
+    return 99999999, suffix_number
+
+
+def parenthetical_suffix_key(suffix_number: int | None) -> tuple[int, int]:
+    return (0, 0) if suffix_number is None else (1, suffix_number)
 
 
 def dedupe_key(file_hash: str, ext: str) -> tuple[str, str]:
@@ -93,13 +108,14 @@ def source_sort_key(item):
     ext_lower = file_path.suffix.lower()
     group_type, value = classify_source_name(file_path)
     ext_priority = IMAGE_EXT_PRIORITY.get(ext_lower, VIDEO_EXT_PRIORITY.get(ext_lower, 999999))
-    number, duplicate_index = split_numbered_stem(file_path)
+    number, suffix_number = split_numbered_stem(file_path)
+    suffix_key = parenthetical_suffix_key(suffix_number)
 
     if group_type == "img_number":
-        return (ext_priority, 0, int(value), duplicate_index, ctime, stem_lower)
+        return (ext_priority, suffix_key, 0, int(value), ctime, stem_lower)
     if group_type == "time_only":
-        return (ext_priority, 1, ctime, stem_lower)
-    return (ext_priority, 2, number, duplicate_index, ctime, stem_lower)
+        return (ext_priority, suffix_key, 1, ctime, stem_lower)
+    return (ext_priority, suffix_key, 2, number, ctime, stem_lower)
 
 
 FORMATTED_STEM_RE = re.compile(r"^(?:(?P<prefix>[A-Za-z0-9_-]+?)-)?(?P<number>\d{4,})$")
@@ -127,8 +143,9 @@ def output_sort_key(path: Path, sort_by_file_mtime: bool = False):
     Files whose names already follow the output format come first and keep their
     existing order (the sequence number decides, nothing else), so an organized
     folder stays where it is and gaps simply close up. Everything else (new or
-    hand-named files) follows, ordered by media type -> extension -> (mtime ->)
-    number -> duplicate suffix -> prefix -> name.
+    hand-named files) follows, ordered by media type -> extension -> parenthetical
+    suffix group -> number. Tidy uses modification time to break ties; other
+    organizer modes use an existing prefix before the filename.
     """
     stem_lower = path.stem.lower()
     ext_priority = media_ext_priority(path.suffix)
@@ -144,11 +161,12 @@ def output_sort_key(path: Path, sort_by_file_mtime: bool = False):
     if formatted_number is not None:
         return (0, formatted_number, ext_priority, mtime, prefix, stem_lower)
 
-    number, duplicate_index = split_numbered_stem(path)
+    number, suffix_number = split_numbered_stem(path)
+    suffix_key = parenthetical_suffix_key(suffix_number)
     if sort_by_file_mtime:
-        return (1, ext_priority, mtime, number, duplicate_index, stem_lower)
+        return (1, ext_priority, suffix_key, number, mtime, stem_lower)
     sort_number = number if number != 99999999 else existing_number
-    return (1, ext_priority, 0.0, sort_number, duplicate_index, prefix, stem_lower)
+    return (1, ext_priority, suffix_key, sort_number, prefix, stem_lower)
 
 
 def is_media_file(path: Path) -> bool:
