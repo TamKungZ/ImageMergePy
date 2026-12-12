@@ -116,6 +116,8 @@
   "btn_start_main": "Добавить в библиотеку",
   "btn_start_inside": "Упорядочить",
   "btn_continue": "Продолжить",
+  "btn_yes": "Да",
+  "btn_no": "Нет",
   "btn_open_output": "Открыть папку",
   "btn_show_log": "Показать журнал",
   "btn_hide_log": "Скрыть журнал",

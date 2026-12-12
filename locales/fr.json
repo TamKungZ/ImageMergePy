@@ -116,6 +116,8 @@
   "btn_start_main": "Ajouter à la bibliothèque",
   "btn_start_inside": "Ranger",
   "btn_continue": "Continuer",
+  "btn_yes": "Oui",
+  "btn_no": "Non",
   "btn_open_output": "Ouvrir le dossier",
   "btn_show_log": "Afficher le journal",
   "btn_hide_log": "Masquer le journal",

@@ -5,7 +5,6 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox
 
 from ..config import SUPPORTED_LANGS, detect_language
-from ..destructive import destructive_confirmation_lines
 from ..constants import (
     APP_FALLBACK_TITLE,
     DEFAULT_LANG,
@@ -13,6 +12,7 @@ from ..constants import (
     MODE_COPY_KEEP,
     MODE_INSIDE_FOLDER,
     MODE_MAIN_FOLDER,
+    MODE_MOVE,
     WORKFLOW_INSIDE_FOLDER,
     WORKFLOW_MAIN_FOLDER,
     WORKFLOW_MERGE,
@@ -27,7 +27,7 @@ from .layout import AppLayoutMixin
 from .localization import AppLocalizationMixin
 from .pages import PagesMixin
 from .run_panel import RunPanelMixin
-from .widgets import fade_in, repolish
+from .widgets import SwitchCard, fade_in, repolish
 
 
 class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMainWindow):
@@ -99,8 +99,30 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
             fade_in(self.page_stack.currentWidget())
 
     def _on_mode_changed(self, mode_key: str):
+        if mode_key in (MODE_COPY_DELETE, MODE_MOVE):
+            message_key = "confirm_delete_sources" if mode_key == MODE_COPY_DELETE else "mode_desc_move"
+            if not self._confirm_destructive_choice(message_key):
+                self.mode_card.set_current_key(self._current_mode)
+                return
         self._current_mode = mode_key
         self.mode_warning.setVisible(mode_key == MODE_COPY_DELETE)
+
+    def _on_destructive_option_toggled(
+        self, option: SwitchCard, checked: bool, message_key: str
+    ):
+        if checked and not self._confirm_destructive_choice(message_key):
+            option.setChecked(False)
+
+    def _confirm_destructive_choice(self, message_key: str) -> bool:
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Warning)
+        box.setWindowTitle(self.t("confirm_title"))
+        box.setText(self.t(message_key))
+        yes = box.addButton(self.t("btn_yes"), QMessageBox.YesRole)
+        no = box.addButton(self.t("btn_no"), QMessageBox.NoRole)
+        box.setDefaultButton(no)
+        box.exec()
+        return box.clickedButton() is yes
 
     # ------------------------------------------------------------ status / readiness
     def _is_ready(self) -> bool:
@@ -223,23 +245,6 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
             use_safe_temp_workspace=self.safe_temp_opt.isChecked(),
         )
 
-    def _confirm_destructive(self, options: ProcessOptions) -> bool:
-        """Ask once before anything that deletes files. Safe, non-destructive runs never prompt."""
-        t = self.t
-        lines = destructive_confirmation_lines(options, t)
-        if not lines:
-            return True
-
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Warning)
-        box.setWindowTitle(t("confirm_title"))
-        box.setText("\n\n".join(lines))
-        proceed = box.addButton(t("btn_continue"), QMessageBox.AcceptRole)
-        cancel = box.addButton(t("btn_cancel"), QMessageBox.RejectRole)
-        box.setDefaultButton(cancel)
-        box.exec()
-        return box.clickedButton() is proceed
-
     def _set_running_ui(self, running: bool):
         self.is_running = running
         self._cancelling = False
@@ -261,7 +266,7 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         if self.is_running:
             return
         options = self._collect_options()
-        if options is None or not self._confirm_destructive(options):
+        if options is None:
             return
 
         self.log_text.clear()

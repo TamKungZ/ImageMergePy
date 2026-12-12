@@ -116,6 +116,8 @@
   "btn_start_main": "Añadir a la biblioteca",
   "btn_start_inside": "Ordenar",
   "btn_continue": "Continuar",
+  "btn_yes": "Sí",
+  "btn_no": "No",
   "btn_open_output": "Abrir carpeta",
   "btn_show_log": "Mostrar registro",
   "btn_hide_log": "Ocultar registro",

@@ -83,6 +83,11 @@ class PagesMixin:
         lay.addWidget(self.merge_options_label)
         options = _group(lay)
         self.clear_output_opt = SwitchCard("trash", checked=False)
+        self.clear_output_opt.toggled.connect(
+            lambda checked: self._on_destructive_option_toggled(
+                self.clear_output_opt, checked, "confirm_clear_output"
+            )
+        )
         self.allow_duplicates_opt = SwitchCard("copy")
         self.safe_temp_opt = SwitchCard("shield", checked=True)
         for opt in (self.clear_output_opt, self.allow_duplicates_opt, self.safe_temp_opt):
@@ -111,6 +116,11 @@ class PagesMixin:
         lay.addWidget(self.org_options_label)
         options = _group(lay)
         self.org_remove_duplicates_opt = SwitchCard("trash")
+        self.org_remove_duplicates_opt.toggled.connect(
+            lambda checked: self._on_destructive_option_toggled(
+                self.org_remove_duplicates_opt, checked, "confirm_remove_duplicates"
+            )
+        )
         self.org_allow_duplicates_opt = SwitchCard("copy")
         self.org_allow_duplicates_opt.toggled.connect(self._sync_duplicate_option_state)
         self.org_safe_temp_opt = SwitchCard("shield", checked=True)

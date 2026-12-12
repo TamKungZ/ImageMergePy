@@ -116,6 +116,8 @@
   "btn_start_main": "Add to library",
   "btn_start_inside": "Tidy up",
   "btn_continue": "Continue",
+  "btn_yes": "Yes",
+  "btn_no": "No",
   "btn_open_output": "Open folder",
   "btn_show_log": "Show log",
   "btn_hide_log": "Hide log",

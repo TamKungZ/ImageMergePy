@@ -116,6 +116,8 @@
   "btn_start_main": "라이브러리에 추가",
   "btn_start_inside": "정리",
   "btn_continue": "계속",
+  "btn_yes": "예",
+  "btn_no": "아니요",
   "btn_open_output": "폴더 열기",
   "btn_show_log": "로그 표시",
   "btn_hide_log": "로그 숨기기",

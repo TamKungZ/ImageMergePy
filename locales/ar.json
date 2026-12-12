@@ -116,6 +116,8 @@
   "btn_start_main": "إضافة إلى المكتبة",
   "btn_start_inside": "ترتيب",
   "btn_continue": "متابعة",
+  "btn_yes": "نعم",
+  "btn_no": "لا",
   "btn_open_output": "فتح المجلد",
   "btn_show_log": "عرض السجل",
   "btn_hide_log": "إخفاء السجل",

@@ -116,6 +116,8 @@
   "btn_start_main": "添加到图库",
   "btn_start_inside": "整理",
   "btn_continue": "继续",
+  "btn_yes": "是",
+  "btn_no": "否",
   "btn_open_output": "打开文件夹",
   "btn_show_log": "显示日志",
   "btn_hide_log": "隐藏日志",

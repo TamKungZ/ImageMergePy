@@ -14,8 +14,7 @@ from src.media_merge.config import (
     WORKFLOW_MAIN_FOLDER,
     WORKFLOW_MERGE,
 )
-from src.media_merge.constants import MODE_MOVE
-from src.media_merge.models import ProcessOptions
+from src.media_merge.constants import MODE_COPY_KEEP, MODE_MOVE
 from src.media_merge.ui.app import App
 from src.media_merge.ui.styles import global_stylesheet
 from src.media_merge.ui.widgets import FluentMenu
@@ -62,24 +61,70 @@ class UiSmokeTests(unittest.TestCase):
             [action.text() for action in menus[0].actions()],
             ["Copy", "Copy, then delete", "Move"],
         )
-        menus[0].actions()[1].trigger()
+        with patch.object(window, "_confirm_destructive_choice", return_value=True):
+            menus[0].actions()[1].trigger()
         self.assertEqual(combo.currentData(), "copy_delete")
 
-    def test_move_mode_requires_confirmation(self):
+    def test_destructive_mode_selection_prompts_and_applies_on_yes(self):
+        window = App()
+        self.addCleanup(window.close)
+
+        with patch.object(window, "_confirm_destructive_choice", return_value=True) as confirm:
+            window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_MOVE))
+
+        confirm.assert_called_once_with("mode_desc_move")
+        self.assertEqual(window.mode_card.combo.currentData(), MODE_MOVE)
+        self.assertEqual(window._current_mode, MODE_MOVE)
+
+    def test_destructive_mode_selection_reverts_on_no(self):
+        window = App()
+        self.addCleanup(window.close)
+
+        with patch.object(window, "_confirm_destructive_choice", return_value=False) as confirm:
+            window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_MOVE))
+
+        confirm.assert_called_once_with("mode_desc_move")
+        self.assertEqual(window.mode_card.combo.currentData(), MODE_COPY_KEEP)
+        self.assertEqual(window._current_mode, MODE_COPY_KEEP)
+
+    def test_destructive_switches_apply_only_after_yes(self):
+        window = App()
+        self.addCleanup(window.close)
+
+        with patch.object(window, "_confirm_destructive_choice", return_value=False) as confirm:
+            window.clear_output_opt.setChecked(True)
+        confirm.assert_called_once_with("confirm_clear_output")
+        self.assertFalse(window.clear_output_opt.isChecked())
+
+        with patch.object(window, "_confirm_destructive_choice", return_value=True) as confirm:
+            window.clear_output_opt.setChecked(True)
+        confirm.assert_called_once_with("confirm_clear_output")
+        self.assertTrue(window.clear_output_opt.isChecked())
+
+        window._set_workflow(WORKFLOW_INSIDE_FOLDER)
+        with patch.object(window, "_confirm_destructive_choice", return_value=False) as confirm:
+            window.org_remove_duplicates_opt.setChecked(True)
+        confirm.assert_called_once_with("confirm_remove_duplicates")
+        self.assertFalse(window.org_remove_duplicates_opt.isChecked())
+
+        with patch.object(window, "_confirm_destructive_choice", return_value=True) as confirm:
+            window.org_remove_duplicates_opt.setChecked(True)
+        confirm.assert_called_once_with("confirm_remove_duplicates")
+        self.assertTrue(window.org_remove_duplicates_opt.isChecked())
+
+    def test_confirmation_dialog_has_yes_and_no_with_no_as_default(self):
         window = App()
         self.addCleanup(window.close)
         dialogs = []
 
-        with patch.object(QMessageBox, "exec", new=lambda box: dialogs.append(box)):
-            self.assertFalse(
-                window._confirm_destructive(
-                    ProcessOptions(mode=MODE_MOVE, output_dir=Path())
-                )
-            )
+        with (
+            patch.object(QMessageBox, "exec", new=lambda box: dialogs.append(box)),
+            patch.object(QMessageBox, "clickedButton", new=lambda box: box.buttons()[1]),
+        ):
+            self.assertFalse(window._confirm_destructive_choice("confirm_clear_output"))
 
-        self.assertEqual(len(dialogs), 1)
-        self.assertEqual(dialogs[0].text(), window.t("mode_desc_move"))
-        self.assertEqual(dialogs[0].defaultButton().text(), window.t("btn_cancel"))
+        self.assertEqual([button.text() for button in dialogs[0].buttons()], ["Yes", "No"])
+        self.assertEqual(dialogs[0].defaultButton().text(), "No")
 
     def test_source_list_prefix_mode_warning_and_switch(self):
         from src.media_merge.constants import MODE_COPY_DELETE, MODE_COPY_KEEP
@@ -96,14 +141,16 @@ class UiSmokeTests(unittest.TestCase):
         panel.remove(str(Path("/tmp/a")))
         self.assertEqual(panel.count(), 0)
 
-        window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_COPY_DELETE))
+        with patch.object(window, "_confirm_destructive_choice", return_value=True):
+            window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_COPY_DELETE))
         self.assertEqual(window._current_mode, MODE_COPY_DELETE)
         self.assertFalse(window.mode_warning.isHidden())
         window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_COPY_KEEP))
         self.assertTrue(window.mode_warning.isHidden())
 
         before = window.clear_output_opt.isChecked()
-        window.clear_output_opt.clicked.emit()
+        with patch.object(window, "_confirm_destructive_choice", return_value=True):
+            window.clear_output_opt.clicked.emit()
         self.assertNotEqual(window.clear_output_opt.isChecked(), before)
 
     def test_close_during_job_is_deferred_until_worker_stops(self):

@@ -116,6 +116,8 @@
   "btn_start_main": "ライブラリに追加",
   "btn_start_inside": "整理",
   "btn_continue": "続行",
+  "btn_yes": "はい",
+  "btn_no": "いいえ",
   "btn_open_output": "フォルダーを開く",
   "btn_show_log": "ログを表示",
   "btn_hide_log": "ログを非表示",

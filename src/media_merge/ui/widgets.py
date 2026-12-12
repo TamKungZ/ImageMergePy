@@ -528,6 +528,17 @@ class ModeCard(SettingsCard):
     def current_key(self) -> str:
         return self.combo.currentData() or ""
 
+    def set_current_key(self, key: str) -> None:
+        index = self.combo.findData(key)
+        if index < 0:
+            return
+        was_blocked = self.combo.blockSignals(True)
+        try:
+            self.combo.setCurrentIndex(index)
+        finally:
+            self.combo.blockSignals(was_blocked)
+        self._refresh_desc()
+
     def _refresh_desc(self) -> None:
         self.desc_lbl.set_full_text(self._descs.get(self.current_key(), ""))
         self.desc_lbl.setVisible(True)

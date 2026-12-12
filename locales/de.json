@@ -116,6 +116,8 @@
   "btn_start_main": "Zur Bibliothek hinzufügen",
   "btn_start_inside": "Aufräumen",
   "btn_continue": "Weiter",
+  "btn_yes": "Ja",
+  "btn_no": "Nein",
   "btn_open_output": "Ordner öffnen",
   "btn_show_log": "Protokoll anzeigen",
   "btn_hide_log": "Protokoll ausblenden",

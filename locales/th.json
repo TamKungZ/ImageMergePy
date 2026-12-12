@@ -116,6 +116,8 @@
   "btn_start_main": "เพิ่มเข้าคลัง",
   "btn_start_inside": "จัดระเบียบ",
   "btn_continue": "ดำเนินการต่อ",
+  "btn_yes": "ใช่",
+  "btn_no": "ไม่",
   "btn_open_output": "เปิดโฟลเดอร์",
   "btn_show_log": "แสดงบันทึก",
   "btn_hide_log": "ซ่อนบันทึก",
