@@ -135,6 +135,7 @@
   "about_supported_videos": "Formats vidéo",
   "about_languages": "Langues de l'interface",
   "about_ok": "OK",
+  "about_terms": "Conditions d'utilisation et politique de confidentialité",
   "opt_clear_output_hint": "Supprime les photos et vidéos existantes dans le dossier de sortie.",
   "opt_allow_duplicates_hint": "Importe les fichiers même si un fichier au contenu identique existe déjà.",
   "opt_safe_temp_workspace_hint": "Travaille sur une copie temporaire et n'applique les modifications qu'à la fin.",

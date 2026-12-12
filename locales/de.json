@@ -135,6 +135,7 @@
   "about_supported_videos": "Videoformate",
   "about_languages": "Oberflächensprachen",
   "about_ok": "OK",
+  "about_terms": "Nutzungsbedingungen und Datenschutzrichtlinie",
   "opt_clear_output_hint": "Löscht vorhandene Fotos und Videos im Zielordner.",
   "opt_allow_duplicates_hint": "Dateien auch importieren, wenn derselbe Inhalt bereits vorhanden ist.",
   "opt_safe_temp_workspace_hint": "Arbeitet an einer temporären Kopie und übernimmt die Änderungen erst nach Abschluss.",

@@ -135,6 +135,7 @@
   "about_supported_videos": "Định dạng video",
   "about_languages": "Ngôn ngữ giao diện",
   "about_ok": "OK",
+  "about_terms": "Điều khoản sử dụng và Chính sách quyền riêng tư",
   "opt_clear_output_hint": "Xóa ảnh và video hiện có trong thư mục đầu ra.",
   "opt_allow_duplicates_hint": "Vẫn nhập tệp ngay cả khi đã có tệp cùng nội dung.",
   "opt_safe_temp_workspace_hint": "Làm việc trên bản sao tạm thời và chỉ áp dụng thay đổi khi hoàn tất.",

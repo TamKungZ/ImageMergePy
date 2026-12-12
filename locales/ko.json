@@ -135,6 +135,7 @@
   "about_supported_videos": "지원 동영상 형식",
   "about_languages": "UI 언어",
   "about_ok": "확인",
+  "about_terms": "이용 약관 및 개인정보 처리방침",
   "opt_clear_output_hint": "출력 폴더에 있는 기존 사진과 동영상을 삭제합니다.",
   "opt_allow_duplicates_hint": "내용이 같은 파일이 이미 있어도 가져옵니다.",
   "opt_safe_temp_workspace_hint": "임시 복사본에서 작업하고 완료된 후에만 변경 사항을 적용합니다.",

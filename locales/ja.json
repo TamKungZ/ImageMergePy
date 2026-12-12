@@ -135,6 +135,7 @@
   "about_supported_videos": "動画形式",
   "about_languages": "UI言語",
   "about_ok": "OK",
+  "about_terms": "利用規約とプライバシーポリシー",
   "opt_clear_output_hint": "出力フォルダー内の既存の写真と動画を削除します。",
   "opt_allow_duplicates_hint": "同じ内容のファイルがすでにあっても取り込みます。",
   "opt_safe_temp_workspace_hint": "一時コピーで作業し、完了時にのみ変更を反映します。",

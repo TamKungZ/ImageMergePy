@@ -135,6 +135,7 @@
   "about_supported_videos": "视频格式",
   "about_languages": "界面语言",
   "about_ok": "确定",
+  "about_terms": "使用条款和隐私政策",
   "opt_clear_output_hint": "删除输出文件夹中现有的照片和视频。",
   "opt_allow_duplicates_hint": "即使已存在内容相同的文件，也照样导入。",
   "opt_safe_temp_workspace_hint": "在临时副本上操作，完成后才应用更改。",

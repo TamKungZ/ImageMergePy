@@ -135,6 +135,7 @@
   "about_supported_videos": "Video formats",
   "about_languages": "UI languages",
   "about_ok": "OK",
+  "about_terms": "Terms of Use and Privacy Policy",
   "opt_clear_output_hint": "Deletes existing photos and videos in the output folder.",
   "opt_allow_duplicates_hint": "Import files even if the same content already exists.",
   "opt_safe_temp_workspace_hint": "Works on a temporary copy and applies changes only when finished.",
