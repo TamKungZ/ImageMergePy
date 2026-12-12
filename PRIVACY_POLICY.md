@@ -56,11 +56,19 @@ ImageMerge is not directed to children under 13 and does not knowingly collect p
 
 Because processing is local by design, your file privacy primarily depends on your device security, account permissions, and backup/storage practices.
 
-## 9) Changes to This Policy
+## 9) Open Source and No Warranty
+
+ImageMerge is free, open-source software released under the MIT License (see the LICENSE file). It is provided "as is", without warranty of any kind, express or implied.
+
+To the fullest extent permitted by law, the developer and contributors are not responsible or liable for any loss, damage, or corruption of files, data, or storage arising from the use of, or inability to use, ImageMerge. This includes bugs, errors, interrupted or cancelled operations, power or storage failures, and misuse, and applies whether or not you confirmed the operation.
+
+Back up your files before using ImageMerge. You use it at your own risk.
+
+## 10) Changes to This Policy
 
 This policy may be updated over time. Updates will be reflected by changing the effective date above.
 
-## 10) Contact
+## 11) Contact
 
 Developer: TamKungZ_
 
