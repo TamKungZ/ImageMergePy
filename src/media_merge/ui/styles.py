@@ -26,6 +26,27 @@ def global_stylesheet(font_family: str, p: theme.Palette | None = None) -> str:
     QLabel#hint {{ color: {p.text2}; font-size: 12px; }}
     QLabel#cardTitle {{ color: {p.text}; font-size: 14px; }}
     QLabel#cardDesc {{ color: {p.text2}; font-size: 12px; }}
+    QWidget#aboutBody, QWidget#aboutFooter {{ background: {p.bg}; }}
+    QScrollArea#aboutScroll {{ background: {p.bg}; border: none; }}
+    QLabel#aboutIconFallback {{
+        background: {p.accent}; color: {p.on_accent}; border-radius: 14px;
+        font-size: 22px; font-weight: 700;
+    }}
+    QLabel#aboutTitle {{ color: {p.text}; font-size: 27px; font-weight: 700; }}
+    QLabel#aboutDescription {{ color: {p.text2}; font-size: 14px; }}
+    QFrame#aboutCard {{
+        background: {p.card}; border: 1px solid {p.card_border}; border-radius: 8px;
+    }}
+    QLabel#aboutMetaLabel {{ color: {p.text2}; font-size: 12px; }}
+    QLabel#aboutMetaValue {{ color: {p.text}; font-size: 13px; font-weight: 600; }}
+    QLabel#aboutSectionTitle {{ color: {p.text}; font-size: 14px; font-weight: 700; padding-top: 2px; }}
+    QFrame#aboutFeature {{
+        background: {p.control}; border: 1px solid {p.control_border}; border-radius: 6px;
+    }}
+    QLabel#aboutFeatureText {{ color: {p.text}; font-size: 13px; }}
+    QLabel#aboutDetailLabel {{ color: {p.text2}; font-size: 12px; }}
+    QLabel#aboutDetailValue {{ color: {p.text}; font-size: 12px; }}
+    QWidget#aboutFooter {{ border-top: 1px solid {p.divider}; }}
     QLabel#cardTitle:disabled, QLabel#cardDesc:disabled {{ color: {p.text_disabled}; }}
     QLabel#rowPath {{ color: {p.text}; font-size: 14px; }}
     QLabel#dropText {{ color: {p.text2}; font-size: 14px; }}
