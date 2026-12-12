@@ -305,6 +305,7 @@ jobs:
           switch_block = [
               "InstallerSwitches:",
               "  Silent: /qn /norestart IMAGEMERGE_ACCEPT_TERMS=1",
+              "  SilentWithProgress: /passive /norestart IMAGEMERGE_ACCEPT_TERMS=1",
           ]
           installer_lines = installer_text.splitlines()
           installer_entries = [
@@ -331,8 +332,12 @@ jobs:
           installer_file.write_text("\n".join(installer_lines) + "\n", encoding="utf-8")
 
           final_installer = installer_file.read_text(encoding="utf-8")
-          if "IMAGEMERGE_ACCEPT_TERMS=1" not in final_installer:
-              raise SystemExit("Silent MSI agreement switch was not written to installer manifest")
+          for switch in (
+              "Silent: /qn /norestart IMAGEMERGE_ACCEPT_TERMS=1",
+              "SilentWithProgress: /passive /norestart IMAGEMERGE_ACCEPT_TERMS=1",
+          ):
+              if switch not in final_installer:
+                  raise SystemExit(f"MSI installer switch was not written to installer manifest: {switch}")
           if not re.search(
               r"(?m)^[ \t]+ElevationRequirement:\s*elevationRequired\s*$",
               final_installer,
@@ -381,7 +386,7 @@ jobs:
           winget settings --enable LocalManifestFiles
           if ($LASTEXITCODE -ne 0) { throw "Could not enable local manifest installs" }
 
-          winget install --manifest "$env:VERSION_DIR" --accept-source-agreements --accept-package-agreements --disable-interactivity --silent
+          winget install --manifest "$env:VERSION_DIR" --accept-source-agreements --accept-package-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "Installing from the local WinGet manifest failed" }
 
           $machinePath = [System.Environment]::GetEnvironmentVariable('Path','Machine')
