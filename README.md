@@ -41,15 +41,15 @@ layouts covering merges, library updates, tidy, duplicates, and file handling.
   <tbody>
     <tr>
       <td>
-        <img src="screenshots/merge.png"
+        <img src="screenshots/v3.0/merge.png"
              style="width:100%; height:min(60vh,500px); object-fit:contain; display:block; margin:auto;">
       </td>
       <td>
-        <img src="screenshots/library.png"
+        <img src="screenshots/v3.0/library.png"
              style="width:100%; height:min(60vh,500px); object-fit:contain; display:block; margin:auto;">
       </td>
       <td>
-        <img src="screenshots/tidy.png"
+        <img src="screenshots/v3.0/tidy.png"
              style="width:100%; height:min(60vh,500px); object-fit:contain; display:block; margin:auto;">
       </td>
     </tr>
