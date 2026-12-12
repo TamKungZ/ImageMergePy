@@ -519,6 +519,11 @@ jobs:
           }
           if (-not $distDir) { throw "Missing Windows dist folder (MainApp.dist/ImageMerge.dist)" }
 
+          foreach ($document in @('Terms_and_Policy.md', 'LICENSE')) {
+            if (-not (Test-Path -LiteralPath $document -PathType Leaf)) { throw "Missing legal document: $document" }
+            Copy-Item -LiteralPath $document -Destination (Join-Path $distDir $document) -Force
+          }
+
           if ([string]::IsNullOrWhiteSpace($env:MSIX_PFX_BASE64) -or [string]::IsNullOrWhiteSpace($env:MSIX_PFX_PASSWORD)) {
             throw "Missing signing secrets: MSIX_PFX_BASE64 / MSIX_PFX_PASSWORD"
           }
@@ -616,6 +621,8 @@ jobs:
               '    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />',
               '    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />',
               '    <MediaTemplate EmbedCab="yes" />',
+              '    <Property Id="IMAGEMERGE_ACCEPT_TERMS" Secure="yes" />',
+              '    <Condition Message="Accept the ImageMerge terms in the installer, or set IMAGEMERGE_ACCEPT_TERMS=1 for a quiet installation."><![CDATA[REMOVE = "ALL" OR UILevel = 5 OR IMAGEMERGE_ACCEPT_TERMS = "1"]]></Condition>',
               '    <Property Id="ARPCONTACT" Value="TamKungZ_" />',
               '    <Property Id="ARPURLINFOABOUT" Value="https://github.com" />',
               '    <Property Id="ARPHELPLINK" Value="https://github.com" />',
@@ -818,12 +825,27 @@ jobs:
 
           foreach ($installer in $installers) {
             if (-not (Test-Path -LiteralPath $installer.Path)) { throw "Installer not found: $($installer.Path)" }
-            Write-Host "Installing $($installer.Path)"
-            $install = Start-Process msiexec.exe -ArgumentList @('/i', "`"$($installer.Path)`"", '/qn', '/norestart') -Wait -PassThru
-            if ($install.ExitCode -ne 0) { throw "MSI installation failed with exit code $($install.ExitCode): $($installer.Path)" }
 
             $exe = Join-Path $installer.InstallDir 'ImageMerge.exe'
+            $rejectLog = Join-Path $env:RUNNER_TEMP ("imagemerge-reject-" + [guid]::NewGuid().ToString('N') + ".log")
+            $rejected = Start-Process msiexec.exe -ArgumentList @('/i', "`"$($installer.Path)`"", '/qn', '/norestart', '/l*v', "`"$rejectLog`"") -Wait -PassThru
+            if ($rejected.ExitCode -eq 0) { throw "MSI installation unexpectedly succeeded without accepting the terms: $($installer.Path)" }
+            if (Test-Path -LiteralPath $exe) { throw "MSI installed files without accepting the terms: $($installer.Path)" }
+            if (-not (Select-String -LiteralPath $rejectLog -Pattern 'Action ended .*LaunchConditions\. Return value 3' -Quiet)) {
+              throw "MSI rejection was not caused by the terms acceptance condition: $($installer.Path)"
+            }
+
+            Write-Host "Installing $($installer.Path)"
+            $install = Start-Process msiexec.exe -ArgumentList @('/i', "`"$($installer.Path)`"", '/qn', '/norestart', 'IMAGEMERGE_ACCEPT_TERMS=1') -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "MSI installation failed with exit code $($install.ExitCode): $($installer.Path)" }
+
             if (-not (Test-Path -LiteralPath $exe)) { throw "Installed executable not found: $exe" }
+            foreach ($document in @('Terms_and_Policy.md', 'LICENSE')) {
+              $documentPath = Join-Path $installer.InstallDir $document
+              if (-not (Test-Path -LiteralPath $documentPath -PathType Leaf)) {
+                throw "Installed legal document not found: $documentPath"
+              }
+            }
             & python $smokeScript $exe
             if ($LASTEXITCODE -ne 0) { throw "Installed GUI smoke test failed: $exe" }
 
@@ -862,6 +884,12 @@ jobs:
 
             $exe = Join-Path $package.InstallLocation 'ImageMerge.exe'
             if (-not (Test-Path -LiteralPath $exe)) { throw "Installed MSIX executable not found: $exe" }
+            foreach ($document in @('Terms_and_Policy.md', 'LICENSE')) {
+              $documentPath = Join-Path $package.InstallLocation $document
+              if (-not (Test-Path -LiteralPath $documentPath -PathType Leaf)) {
+                throw "MSIX legal document not found: $documentPath"
+              }
+            }
             & python (Join-Path $PWD 'scripts\smoke_gui.py') $exe
             if ($LASTEXITCODE -ne 0) { throw "Installed MSIX GUI smoke test failed: $exe" }
           }
@@ -885,6 +913,7 @@ jobs:
           python - <<'PY'
           import os
           import shutil
+          import zipfile
           from pathlib import Path
 
           root = Path('.')
@@ -921,8 +950,15 @@ jobs:
                   shutil.copytree(source_dir, payload_root, dirs_exist_ok=True)
               else:
                   raise FileNotFoundError(f'Unsupported build output type: {source_dir}')
-              shutil.copy2(root / 'Terms_and_Policy.md', staging_root / 'Terms_and_Policy.md')
-              shutil.make_archive(str(out / name), 'zip', root_dir=staging_root, base_dir='.')
+              for document in ('Terms_and_Policy.md', 'LICENSE'):
+                  if not (payload_root / document).is_file():
+                      shutil.copy2(root / document, staging_root / document)
+              archive_path = shutil.make_archive(str(out / name), 'zip', root_dir=staging_root, base_dir='.')
+              with zipfile.ZipFile(archive_path) as archive:
+                  archived_files = set(archive.namelist())
+                  for document in ('Terms_and_Policy.md', 'LICENSE'):
+                      if document not in archived_files and f'{top_level}/{document}' not in archived_files:
+                          raise FileNotFoundError(f'{document} missing from {archive_path}')
               shutil.rmtree(staging_root, ignore_errors=True)
 
           def first_existing(candidates):

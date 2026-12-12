@@ -209,27 +209,41 @@ jobs:
           if (-not $localeFile) {
             throw "Could not find *.locale.en-US.yaml in $outputDir"
           }
+          $installerFiles = @($yamlFiles | Where-Object { $_.Name -like '*.installer.yaml' })
+          if ($installerFiles.Count -ne 1) {
+            throw "Expected exactly one installer manifest for the x64 MSI, found $($installerFiles.Count)"
+          }
           $versionDir = $localeFile.Directory.FullName
 
           "version_dir=$versionDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "locale_file=$($localeFile.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "installer_file=$($installerFiles[0].FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Inject ReleaseNotes into manifest
         shell: python
         env:
           LOCALE_FILE: ${{ steps.generate.outputs.locale_file }}
+          INSTALLER_FILE: ${{ steps.generate.outputs.installer_file }}
           NOTES_FILE: ${{ steps.notes.outputs.notes_file }}
           RELEASE_URL: ${{ steps.meta.outputs.release_url }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           import os, re
           from pathlib import Path
 
           locale_file = Path(os.environ["LOCALE_FILE"])
+          installer_file = Path(os.environ["INSTALLER_FILE"])
           notes_file = Path(os.environ["NOTES_FILE"])
           release_url = os.environ["RELEASE_URL"]
+          terms_url = (
+              f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/blob/"
+              f"{os.environ['RELEASE_TAG']}/Terms_and_Policy.md"
+          )
 
           if not locale_file.is_file():
               raise SystemExit(f"Missing locale manifest: {locale_file}")
+          if not installer_file.is_file():
+              raise SystemExit(f"Missing installer manifest: {installer_file}")
           if not notes_file.is_file():
               raise SystemExit(f"Missing release notes file: {notes_file}")
 
@@ -244,7 +258,7 @@ jobs:
           filtered = []
           skip_block = False
           for line in lines:
-              if re.match(r"^(ReleaseNotes|ReleaseNotesUrl|Icons):", line):
+              if re.match(r"^(Agreements|ReleaseNotes|ReleaseNotesUrl|Icons):", line):
                   skip_block = True
                   continue
               if skip_block:
@@ -258,6 +272,9 @@ jobs:
               raise SystemExit("Could not find 'ManifestType:' line in locale file")
 
           new_block = [
+              "Agreements:",
+              "  - AgreementLabel: ImageMerge Terms of Use and Privacy Policy",
+              f"    AgreementUrl: {terms_url}",
               "ReleaseNotes: |",
               indented_notes,
               f"ReleaseNotesUrl: {release_url}",
@@ -267,14 +284,40 @@ jobs:
           locale_file.write_text("\n".join(result) + "\n", encoding="utf-8")
 
           final = locale_file.read_text(encoding="utf-8")
-          for key in ("ReleaseNotes", "ReleaseNotesUrl"):
+          for key in ("Agreements", "ReleaseNotes", "ReleaseNotesUrl"):
               count = len(re.findall(rf"(?m)^{key}:", final))
               if count != 1:
                   raise SystemExit(f"Expected exactly one '{key}:' in manifest, found {count}")
+          if terms_url not in final:
+              raise SystemExit("Terms agreement URL was not written to the locale manifest")
           # Icons requires a verified publisher in winget-pkgs; it must never be submitted.
           if re.search(r"(?m)^Icons:", final):
               raise SystemExit("Icons block must not be present (requires verified publisher)")
           print(f"Patched {locale_file}")
+
+          installer_text = installer_file.read_text(encoding="utf-8")
+          if not re.search(r"(?m)^InstallerType:\s*['\"]?msi['\"]?\s*$", installer_text):
+              raise SystemExit("Expected the generated WinGet installer manifest to use MSI")
+          if re.search(r"(?m)^InstallerSwitches:", installer_text):
+              raise SystemExit("Unexpected pre-existing InstallerSwitches block in installer manifest")
+          switch_block = [
+              "InstallerSwitches:",
+              "  Silent: /qn /norestart IMAGEMERGE_ACCEPT_TERMS=1",
+          ]
+          installer_lines = installer_text.splitlines()
+          insert_at = next(
+              (i for i, line in enumerate(installer_lines) if line.startswith("ManifestType:")),
+              None,
+          )
+          if insert_at is None:
+              raise SystemExit("Could not find 'ManifestType:' line in installer manifest")
+          installer_lines[insert_at:insert_at] = switch_block
+          installer_file.write_text("\n".join(installer_lines) + "\n", encoding="utf-8")
+
+          final_installer = installer_file.read_text(encoding="utf-8")
+          if "IMAGEMERGE_ACCEPT_TERMS=1" not in final_installer:
+              raise SystemExit("Silent MSI agreement switch was not written to installer manifest")
+          print(f"Patched {installer_file}")
 
       - name: Validate patched manifest
         shell: powershell

@@ -143,7 +143,6 @@ Download the latest version for your operating system from [GitHub Releases](htt
 - Or download and run `ImageMerge-windows-x64.msi`.
 - The standalone ZIP does not install the app; extract it and run
   `ImageMerge.exe`.
-- The MSI adds `ImageMerge` to `PATH`. Open a new terminal to use the CLI.
 
 ### Linux
 
