@@ -296,8 +296,8 @@ jobs:
           print(f"Patched {locale_file}")
 
           installer_text = installer_file.read_text(encoding="utf-8")
-          if not re.search(r"(?m)^InstallerType:\s*['\"]?msi['\"]?\s*$", installer_text):
-              raise SystemExit("Expected the generated WinGet installer manifest to use MSI")
+          if not re.search(r"(?m)^InstallerType:\s*['\"]?wix['\"]?\s*$", installer_text):
+              raise SystemExit("Expected the generated WinGet installer manifest to use WiX (MSI)")
           if re.search(r"(?m)^InstallerSwitches:", installer_text):
               raise SystemExit("Unexpected pre-existing InstallerSwitches block in installer manifest")
           switch_block = [
