@@ -60,8 +60,8 @@ jobs:
           failed=0
 
           for path in \
-            app_metadata.json Releases.md requirements.txt \
-            scripts/build_nuitka.py scripts/smoke_gui.py \
+            app_metadata.json Releases.md requirements.txt LICENSE PRIVACY_POLICY.md \
+            scripts/build_nuitka.py scripts/build_msi_terms.py scripts/smoke_gui.py \
             assets/icons/app-icon-1024.png assets/icons/app-icon.ico; do
             if [ ! -e "$path" ]; then
               echo "::error::Missing file required by the build: $path"
@@ -583,6 +583,8 @@ jobs:
 
           New-Item -ItemType Directory -Force -Path installer | Out-Null
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
+          python scripts/build_msi_terms.py
+          if ($LASTEXITCODE -ne 0) { throw "Failed to build MSI privacy policy and license text" }
 
           heat dir "$distDir" -cg ImageMergeFiles -dr INSTALLFOLDER -scom -sreg -srd -gg -var var.SourceDir -out installer\ImageMergeFiles.wxs
 
@@ -614,6 +616,7 @@ jobs:
               ('    <Icon Id="AppIcon.ico" SourceFile="{0}" />' -f $iconPath),
               '    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />',
               '    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />',
+              '    <WixVariable Id="WixUILicenseRtf" Value="installer\ImageMergeTerms.rtf" />',
               '    <UIRef Id="WixUI_InstallDir" />',
               ('    <Feature Id="MainFeature" Title="{0}" Level="1">' -f $ProductName),
               '      <ComponentGroupRef Id="ImageMergeFiles" />',
