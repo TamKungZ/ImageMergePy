@@ -28,6 +28,8 @@ Typical local processing includes:
 
 This data remains on your device unless you explicitly export/share files yourself.
 
+The GUI asks for confirmation before operations that move or delete source files, clear existing output media, or remove duplicates. Interactive CLI runs also ask before these operations; non-interactive runs require the explicit `--yes` option. You are responsible for reviewing your choices. The developer is not responsible for file loss resulting from an operation you intentionally confirm.
+
 ## 4) Network Access
 
 The application itself is designed to run offline for normal use.

@@ -5,6 +5,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox
 
 from ..config import SUPPORTED_LANGS, detect_language
+from ..destructive import destructive_confirmation_lines
 from ..constants import (
     APP_FALLBACK_TITLE,
     DEFAULT_LANG,
@@ -222,23 +223,10 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
             use_safe_temp_workspace=self.safe_temp_opt.isChecked(),
         )
 
-    @staticmethod
-    def _folder_has_content(path: Path) -> bool:
-        try:
-            return path.is_dir() and any(path.iterdir())
-        except OSError:
-            return False
-
     def _confirm_destructive(self, options: ProcessOptions) -> bool:
         """Ask once before anything that deletes files. Safe, non-destructive runs never prompt."""
         t = self.t
-        lines = []
-        if options.mode == MODE_COPY_DELETE:
-            lines.append(t("confirm_delete_sources"))
-        if options.clear_output_first and self._folder_has_content(options.output_dir):
-            lines.append(t("confirm_clear_output"))
-        if options.remove_duplicates_in_place:
-            lines.append(t("confirm_remove_duplicates"))
+        lines = destructive_confirmation_lines(options, t)
         if not lines:
             return True
 

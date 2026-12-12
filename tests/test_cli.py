@@ -3,10 +3,11 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from src.media_merge.cli import parse_cli_input, run_cli
 from src.media_merge.config import MODE_INSIDE_FOLDER, MODE_MAIN_FOLDER
+from src.media_merge.constants import MODE_MOVE
 from src.media_merge.media_ordering import normalize_prefix
 
 
@@ -24,6 +25,88 @@ class CliInputTests(unittest.TestCase):
 
 
 class CliExecutionTests(unittest.TestCase):
+    def test_run_cli_destructive_operation_defaults_to_no(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            input_dir = Path(temp_dir) / "input"
+            input_dir.mkdir()
+            stdin = Mock(isatty=Mock(return_value=True))
+            with (
+                patch("src.media_merge.cli.sys.stdin", stdin),
+                patch("builtins.input", return_value="n") as prompt,
+                patch("src.media_merge.cli.process_media") as process_media,
+            ):
+                result = run_cli(
+                    [
+                        "--cli",
+                        "--input",
+                        str(input_dir),
+                        "--output",
+                        str(Path(temp_dir) / "output"),
+                        "--mode",
+                        MODE_MOVE,
+                    ]
+                )
+
+        self.assertEqual(result, 0)
+        self.assertIn("Continue? [y/N]:", prompt.call_args.args[0])
+        process_media.assert_not_called()
+
+    def test_run_cli_requires_yes_for_noninteractive_destructive_operation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            input_dir = Path(temp_dir) / "input"
+            input_dir.mkdir()
+            stderr = io.StringIO()
+            stdin = Mock(isatty=Mock(return_value=False))
+            with (
+                patch("src.media_merge.cli.sys.stdin", stdin),
+                patch("src.media_merge.cli.process_media") as process_media,
+                contextlib.redirect_stderr(stderr),
+                self.assertRaises(SystemExit) as error,
+            ):
+                run_cli(
+                    [
+                        "--cli",
+                        "--input",
+                        str(input_dir),
+                        "--output",
+                        str(Path(temp_dir) / "output"),
+                        "--mode",
+                        MODE_MOVE,
+                    ]
+                )
+
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("use --yes to confirm", stderr.getvalue())
+        process_media.assert_not_called()
+
+    def test_run_cli_yes_confirms_noninteractive_destructive_operation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            input_dir = Path(temp_dir) / "input"
+            input_dir.mkdir()
+            stdin = Mock(isatty=Mock(return_value=False))
+            with (
+                patch("src.media_merge.cli.sys.stdin", stdin),
+                patch("builtins.input") as prompt,
+                patch("src.media_merge.cli.process_media") as process_media,
+            ):
+                process_media.return_value = Mock(failed=0)
+                result = run_cli(
+                    [
+                        "--cli",
+                        "--input",
+                        str(input_dir),
+                        "--output",
+                        str(Path(temp_dir) / "output"),
+                        "--mode",
+                        MODE_MOVE,
+                        "--yes",
+                    ]
+                )
+
+        self.assertEqual(result, 0)
+        process_media.assert_called_once()
+        prompt.assert_not_called()
+
     def test_run_cli_rejects_missing_input_directory_with_usage_error(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             missing_path = Path(temp_dir) / "missing"

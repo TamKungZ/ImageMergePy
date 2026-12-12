@@ -11,6 +11,7 @@ from .constants import (
     MODE_MAIN_FOLDER,
     MODE_MOVE,
 )
+from .destructive import destructive_confirmation_lines
 from .i18n import I18n
 from .media_ordering import normalize_prefix
 from .models import Logger, ProcessOptions, SourceFolder
@@ -107,6 +108,8 @@ def create_cli_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dry-run", action="store_true",
                         help="Do everything in the temp workspace and report the result, "
                              "but change no files (needs extra disk space for staging)")
+    parser.add_argument("--yes", action="store_true",
+                        help="Confirm destructive operations without an interactive prompt")
     parser.add_argument("--lang", default="", choices=sorted(SUPPORTED_LANGS), help="CLI log language")
     return parser
 
@@ -181,5 +184,17 @@ def run_cli(argv: list[str]) -> int:
         dry_run=args.dry_run,
     )
     tr = I18n(args.lang or detect_language()).t
+    confirmation_lines = destructive_confirmation_lines(options, tr)
+    if confirmation_lines and not args.yes:
+        if not sys.stdin.isatty():
+            parser.error("Destructive operations require interactive confirmation; use --yes to confirm.")
+        try:
+            answer = input("\n".join(confirmation_lines) + "\n\nContinue? [y/N]: ")
+        except EOFError:
+            answer = ""
+        if answer.strip().casefold() not in {"y", "yes"}:
+            print("Cancelled.", flush=True)
+            return EXIT_OK
+
     stats = process_media(options, Logger(lambda text: print(text, flush=True)), tr)
     return EXIT_COMPLETED_WITH_ERRORS if stats.failed else EXIT_OK

@@ -1,5 +1,6 @@
 import os
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -13,6 +14,8 @@ from src.media_merge.config import (
     WORKFLOW_MAIN_FOLDER,
     WORKFLOW_MERGE,
 )
+from src.media_merge.constants import MODE_MOVE
+from src.media_merge.models import ProcessOptions
 from src.media_merge.ui.app import App
 from src.media_merge.ui.styles import global_stylesheet
 from src.media_merge.ui.widgets import FluentMenu
@@ -62,9 +65,23 @@ class UiSmokeTests(unittest.TestCase):
         menus[0].actions()[1].trigger()
         self.assertEqual(combo.currentData(), "copy_delete")
 
-    def test_source_list_prefix_mode_warning_and_switch(self):
-        from pathlib import Path
+    def test_move_mode_requires_confirmation(self):
+        window = App()
+        self.addCleanup(window.close)
+        dialogs = []
 
+        with patch.object(QMessageBox, "exec", new=lambda box: dialogs.append(box)):
+            self.assertFalse(
+                window._confirm_destructive(
+                    ProcessOptions(mode=MODE_MOVE, output_dir=Path())
+                )
+            )
+
+        self.assertEqual(len(dialogs), 1)
+        self.assertEqual(dialogs[0].text(), window.t("mode_desc_move"))
+        self.assertEqual(dialogs[0].defaultButton().text(), window.t("btn_cancel"))
+
+    def test_source_list_prefix_mode_warning_and_switch(self):
         from src.media_merge.constants import MODE_COPY_DELETE, MODE_COPY_KEEP
 
         window = App()
