@@ -10,7 +10,7 @@ class BuildMsiTermsTests(unittest.TestCase):
             "MIT License\n\nCopyright 2026",
         )
 
-        self.assertIn("Privacy Policy (PRIVACY_POLICY.md)", result)
+        self.assertIn("Terms of Use and Privacy Policy (Terms_and_Policy.md)", result)
         self.assertIn("This is local.", result)
         self.assertIn(r"\u8226?\tab Files.", result)
         self.assertIn("Software License (LICENSE)", result)

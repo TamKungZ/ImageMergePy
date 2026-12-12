@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for path in tooling/PRIVACY_POLICY.md tooling/scripts/build_launchpad_source.py tooling/packaging/launchpad/debian tooling/packaging/launchpad/imagemerge; do
+          for path in tooling/Terms_and_Policy.md tooling/scripts/build_launchpad_source.py tooling/packaging/launchpad/debian tooling/packaging/launchpad/imagemerge; do
             if [ ! -e "$path" ]; then
               echo "::error::Missing packaging file on the dispatched ref: ${path#tooling/}"
               exit 1

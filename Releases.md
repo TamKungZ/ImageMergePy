@@ -444,7 +444,7 @@ Release focused on distribution expansion, installer coverage, and store automat
 - Added pinned Python dependency module for Flathub (`PySide6` stack with architecture-specific wheel URLs + SHA256)
 - Added WinGet automation workflow to submit/update manifests from published releases
 - Added Homebrew Cask automation workflow to update cask and open PR to tap repo
-- Added project privacy policy document for store listings (`PRIVACY_POLICY.md`, EN + TH)
+- Added project privacy policy document for store listings (later consolidated as `Terms_and_Policy.md`)
 - Updated macOS release matrix to build both Intel and Apple Silicon artifacts (`macos-13` + `macos-latest`)
 - Improved Homebrew automation to support dual-architecture cask output (`on_intel` / `on_arm`) and optional upstream base repo PR flow
 - Refined WinGet automation behavior for first-submission vs update flow handling

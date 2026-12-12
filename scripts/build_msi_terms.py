@@ -53,12 +53,14 @@ def _format_document(title: str, content: str) -> list[str]:
     return paragraphs
 
 
-def build_terms_rtf(privacy_policy: str, license_text: str) -> str:
+def build_terms_rtf(terms_and_policy: str, license_text: str) -> str:
     paragraphs = [
         r"{\rtf1\ansi\ansicpg1252\deff0\uc1",
         r"{\fonttbl{\f0\fnil Segoe UI;}}",
         r"\viewkind4\pard\f0\fs20",
-        *_format_document("Privacy Policy (PRIVACY_POLICY.md)", privacy_policy),
+        *_format_document(
+            "Terms of Use and Privacy Policy (Terms_and_Policy.md)", terms_and_policy
+        ),
         r"\page",
         *_format_document("Software License (LICENSE)", license_text),
         "}",
@@ -67,7 +69,7 @@ def build_terms_rtf(privacy_policy: str, license_text: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the MSI privacy policy and license page.")
+    parser = argparse.ArgumentParser(description="Build the MSI terms and license page.")
     parser.add_argument(
         "output",
         nargs="?",
@@ -76,11 +78,11 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    privacy_policy = (ROOT / "PRIVACY_POLICY.md").read_text(encoding="utf-8")
+    terms_and_policy = (ROOT / "Terms_and_Policy.md").read_text(encoding="utf-8")
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     output = args.output if args.output.is_absolute() else ROOT / args.output
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(build_terms_rtf(privacy_policy, license_text), encoding="ascii")
+    output.write_text(build_terms_rtf(terms_and_policy, license_text), encoding="ascii")
 
 
 if __name__ == "__main__":
