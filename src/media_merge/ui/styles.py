@@ -47,6 +47,10 @@ def global_stylesheet(font_family: str, p: theme.Palette | None = None) -> str:
     QLabel#aboutDetailLabel {{ color: {p.text2}; font-size: 12px; }}
     QLabel#aboutDetailValue {{ color: {p.text}; font-size: 12px; }}
     QWidget#aboutFooter {{ border-top: 1px solid {p.divider}; }}
+    QTextEdit#termsText {{
+        background: {p.card}; color: {p.text}; border: 1px solid {p.card_border};
+        border-radius: 8px; padding: 14px; font-size: 13px;
+    }}
     QLabel#cardTitle:disabled, QLabel#cardDesc:disabled {{ color: {p.text_disabled}; }}
     QLabel#rowPath {{ color: {p.text}; font-size: 14px; }}
     QLabel#dropText {{ color: {p.text2}; font-size: 14px; }}

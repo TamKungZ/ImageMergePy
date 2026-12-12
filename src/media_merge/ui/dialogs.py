@@ -1,5 +1,5 @@
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QScrollArea,
     QSizePolicy,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -73,6 +74,42 @@ def build_about_html(t, lang_codes) -> str:
         langs_label=t("about_languages"),
         langs=", ".join(LANGUAGE_NATIVE_NAMES.get(code, code.upper()) for code in lang_codes),
     )
+
+
+def show_terms_dialog(parent, t) -> None:
+    dialog = QDialog(parent)
+    dialog.setModal(True)
+    dialog.setWindowTitle(t("about_terms"))
+    dialog.setMinimumSize(640, 520)
+    dialog.resize(760, 620)
+
+    root = QVBoxLayout(dialog)
+    root.setContentsMargins(18, 18, 18, 12)
+    root.setSpacing(12)
+
+    content = QTextEdit(dialog)
+    content.setReadOnly(True)
+    content.setFrameShape(QFrame.NoFrame)
+    content.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    content.setObjectName("termsText")
+    terms_path = APP_DIR / "Terms_and_Policy.md"
+    try:
+        terms_text = terms_path.read_text(encoding="utf-8")
+    except OSError:
+        terms_text = "# Terms of Use and Privacy Policy\n\nDocument could not be loaded."
+    content.setMarkdown(terms_text)
+    root.addWidget(content, 1)
+
+    buttons = QHBoxLayout()
+    buttons.addStretch(1)
+    close_button = Button("accent", parent=dialog)
+    close_button.setText(t("about_ok"))
+    close_button.setFixedWidth(104)
+    close_button.clicked.connect(dialog.accept)
+    buttons.addWidget(close_button)
+    root.addLayout(buttons)
+
+    dialog.exec()
 
 
 def show_about_dialog(parent, t, lang_codes) -> None:
@@ -212,9 +249,7 @@ def show_about_dialog(parent, t, lang_codes) -> None:
     footer_layout.setContentsMargins(24, 10, 24, 12)
     terms_button = Button("standard", parent=dialog)
     terms_button.setText(t("about_terms"))
-    terms_button.clicked.connect(
-        lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(APP_DIR / "Terms_and_Policy.md")))
-    )
+    terms_button.clicked.connect(lambda: show_terms_dialog(dialog, t))
     footer_layout.addWidget(terms_button)
     footer_layout.addStretch(1)
     ok_button = Button("accent", parent=dialog)

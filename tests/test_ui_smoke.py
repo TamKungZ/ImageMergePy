@@ -7,8 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QThread
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QTextEdit
 
 from src.media_merge.config import (
     WORKFLOW_INSIDE_FOLDER,
@@ -17,6 +16,7 @@ from src.media_merge.config import (
 )
 from src.media_merge.constants import MODE_COPY_KEEP, MODE_MOVE
 from src.media_merge.ui.app import App
+from src.media_merge.ui.dialogs import show_terms_dialog
 from src.media_merge.ui.styles import global_stylesheet
 from src.media_merge.ui.widgets import Button, FluentMenu
 
@@ -58,17 +58,26 @@ class UiSmokeTests(unittest.TestCase):
                 if getattr(button, "text", lambda: "")() == window.t("about_terms")
             ]
             self.assertEqual(len(terms_buttons), 1)
-            terms_buttons[0].click()
+            with patch("src.media_merge.ui.dialogs.show_terms_dialog") as show_terms:
+                terms_buttons[0].click()
+            show_terms.assert_called_once()
             return 0
 
-        with (
-            patch.object(QDesktopServices, "openUrl", return_value=True) as open_url,
-            patch.object(QDialog, "exec", new=inspect_about_dialog),
-        ):
+        with patch.object(QDialog, "exec", new=inspect_about_dialog):
             window.show_about_popup()
 
-        self.assertTrue(open_url.called)
-        self.assertTrue(open_url.call_args.args[0].isLocalFile())
+    def test_terms_dialog_displays_markdown_content_in_popup(self):
+        window = App()
+        self.addCleanup(window.close)
+
+        def inspect_terms_dialog(dialog):
+            editors = dialog.findChildren(QTextEdit)
+            self.assertEqual(len(editors), 1)
+            self.assertIn("Terms of Use and Privacy Policy", editors[0].toPlainText())
+            return 0
+
+        with patch.object(QDialog, "exec", new=inspect_terms_dialog):
+            show_terms_dialog(window, window.t)
 
     def test_page_content_expands_with_window(self):
         window = App()
