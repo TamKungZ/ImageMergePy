@@ -251,6 +251,9 @@ jobs:
               shutil.rmtree(pkg_root)
           (pkg_root / 'opt' / 'ImageMerge').mkdir(parents=True, exist_ok=True)
           shutil.copytree(dist_dir, pkg_root / 'opt' / 'ImageMerge', dirs_exist_ok=True)
+          package_docs = pkg_root / 'usr' / 'share' / 'doc' / 'imagemerge'
+          package_docs.mkdir(parents=True, exist_ok=True)
+          shutil.copy2(root / 'PRIVACY_POLICY.md', package_docs / 'PRIVACY_POLICY.md')
 
           bin_dir = pkg_root / 'usr' / 'bin'
           bin_dir.mkdir(parents=True, exist_ok=True)
@@ -263,6 +266,9 @@ jobs:
               shutil.rmtree(appdir)
           (appdir / 'usr' / 'lib' / 'ImageMerge').mkdir(parents=True, exist_ok=True)
           shutil.copytree(dist_dir, appdir / 'usr' / 'lib' / 'ImageMerge', dirs_exist_ok=True)
+          appimage_docs = appdir / 'usr' / 'share' / 'doc' / 'imagemerge'
+          appimage_docs.mkdir(parents=True, exist_ok=True)
+          shutil.copy2(root / 'PRIVACY_POLICY.md', appimage_docs / 'PRIVACY_POLICY.md')
           (appdir / 'usr' / 'share' / 'applications').mkdir(parents=True, exist_ok=True)
 
           app_lib_dir = appdir / 'usr' / 'lib' / 'ImageMerge'
@@ -915,7 +921,8 @@ jobs:
                   shutil.copytree(source_dir, payload_root, dirs_exist_ok=True)
               else:
                   raise FileNotFoundError(f'Unsupported build output type: {source_dir}')
-              shutil.make_archive(str(out / name), 'zip', root_dir=staging_root, base_dir=top_level)
+              shutil.copy2(root / 'PRIVACY_POLICY.md', staging_root / 'PRIVACY_POLICY.md')
+              shutil.make_archive(str(out / name), 'zip', root_dir=staging_root, base_dir='.')
               shutil.rmtree(staging_root, ignore_errors=True)
 
           def first_existing(candidates):

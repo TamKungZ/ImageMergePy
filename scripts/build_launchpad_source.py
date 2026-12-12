@@ -209,6 +209,7 @@ def build_source_package(
         shutil.copytree(runtime_dir, package_dir / "runtime" / "ImageMerge")
         shutil.copy2(root / "README.md", package_dir / "README.md")
         shutil.copy2(root / "LICENSE", package_dir / "LICENSE")
+        shutil.copy2(root / "PRIVACY_POLICY.md", package_dir / "PRIVACY_POLICY.md")
         shutil.copytree(template_dir, package_dir / "debian")
         control_file = package_dir / "debian" / "control"
         control_text = control_file.read_text(encoding="utf-8").replace(
