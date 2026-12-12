@@ -15,6 +15,7 @@ from src.media_merge.config import (
 )
 from src.media_merge.ui.app import App
 from src.media_merge.ui.styles import global_stylesheet
+from src.media_merge.ui.widgets import FluentMenu
 
 
 class UiSmokeTests(unittest.TestCase):
@@ -43,6 +44,23 @@ class UiSmokeTests(unittest.TestCase):
             window._set_language(alternate)
             self.assertEqual(window.i18n.lang, alternate)
             self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
+
+    def test_mode_dropdown_uses_styled_menu_and_updates_selection(self):
+        window = App()
+        self.addCleanup(window.close)
+        combo = window.mode_card.combo
+        menus = []
+
+        with patch.object(FluentMenu, "exec", new=lambda menu, _pos: menus.append(menu)):
+            combo.showPopup()
+
+        self.assertEqual(len(menus), 1)
+        self.assertEqual(
+            [action.text() for action in menus[0].actions()],
+            ["Copy", "Copy, then delete", "Move"],
+        )
+        menus[0].actions()[1].trigger()
+        self.assertEqual(combo.currentData(), "copy_delete")
 
     def test_source_list_prefix_mode_warning_and_switch(self):
         from pathlib import Path

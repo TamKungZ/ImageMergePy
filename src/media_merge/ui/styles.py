@@ -50,12 +50,6 @@ def global_stylesheet(font_family: str, p: theme.Palette | None = None) -> str:
     }}
     QComboBox#cardCombo:hover {{ background: {p.control_hover}; }}
     QComboBox#cardCombo::drop-down {{ border: none; width: 0; }}
-    QComboBox#cardCombo QAbstractItemView {{
-        background: {p.card}; color: {p.text}; border: 1px solid {p.control_border}; outline: 0; padding: 4px;
-        selection-background-color: {p.nav_selected}; selection-color: {p.text};
-    }}
-    QComboBox#cardCombo QAbstractItemView::item {{ min-height: 32px; padding-left: 8px; border-radius: 4px; }}
-    QComboBox#cardCombo QAbstractItemView::item:hover {{ background: {p.nav_hover}; }}
 
     QMenu {{
         background: {p.card}; color: {p.text}; border: 1px solid {p.control_border};

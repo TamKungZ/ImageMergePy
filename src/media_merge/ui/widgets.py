@@ -1,5 +1,5 @@
 """Windows 11 style building blocks. Chrome is painted here from theme.current(); text uses QSS object names."""
-from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -8,7 +8,6 @@ from PySide6.QtWidgets import (
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
-    QListView,
     QMenu,
     QSizePolicy,
     QVBoxLayout,
@@ -473,8 +472,19 @@ class PathCard(SettingsCard):
 class ChevronComboBox(QComboBox):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setView(QListView())
         self.setCursor(Qt.PointingHandCursor)
+
+    def showPopup(self):
+        menu = FluentMenu(self)
+        menu.setMinimumWidth(self.width())
+        for index in range(self.count()):
+            action = menu.addAction(self.itemText(index))
+            action.setCheckable(True)
+            action.setChecked(index == self.currentIndex())
+            action.triggered.connect(
+                lambda _checked=False, selected=index: self.setCurrentIndex(selected)
+            )
+        menu.exec(self.mapToGlobal(QPoint(0, self.height())))
 
     def paintEvent(self, event):
         super().paintEvent(event)
@@ -621,13 +631,13 @@ class NavItem(_Interactive, QWidget):
         font = ui_font(self.font(), 14)
         fm = QFontMetrics(font)
         trailing_w = fm.horizontalAdvance(self._trailing) + 12 if self._trailing else 0
-        text_rect = QRectF(r.left() + 42, r.top(), r.width() - 42 - 10 - trailing_w, r.height())
+        text_rect = QRectF(r.left() + 42, r.top(), r.width() - 42 - 16 - trailing_w, r.height())
         p.setFont(font)
         p.setPen(QColor(pal.text))
         p.drawText(text_rect, Qt.AlignVCenter | Qt.AlignLeft, fm.elidedText(self._title, Qt.ElideRight, int(text_rect.width())))
         if self._trailing:
             p.setPen(QColor(pal.text2))
-            p.drawText(QRectF(r.right() - trailing_w - 10 + 12, r.top(), trailing_w, r.height()),
+            p.drawText(QRectF(r.right() - trailing_w - 16, r.top(), trailing_w, r.height()),
                        Qt.AlignVCenter | Qt.AlignRight, self._trailing)
         if self._kbd_focus:
             _paint_focus_ring(p, QRectF(self.rect()).adjusted(3, 1, -3, -1), 4)
