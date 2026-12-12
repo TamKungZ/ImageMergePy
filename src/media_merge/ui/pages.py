@@ -6,7 +6,6 @@ from ..constants import MODE_COPY_DELETE, MODE_COPY_KEEP, MODE_MOVE
 from .source_list import SourceListPanel
 from .widgets import InfoBar, ModeCard, PathCard, SectionLabel, SwitchCard, make_hint, styled
 
-_CONTENT_MAX_WIDTH = 920
 MODE_ORDER = (MODE_COPY_KEEP, MODE_COPY_DELETE, MODE_MOVE)
 
 
@@ -18,7 +17,6 @@ def _make_page() -> tuple[QScrollArea, QVBoxLayout]:
     outer.setSpacing(0)
 
     content = QWidget()
-    content.setMaximumWidth(_CONTENT_MAX_WIDTH)
     lay = QVBoxLayout(content)
     lay.setContentsMargins(0, 0, 0, 0)
     lay.setSpacing(12)

@@ -47,6 +47,20 @@ class UiSmokeTests(unittest.TestCase):
             self.assertEqual(window.i18n.lang, alternate)
             self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
 
+    def test_page_content_expands_with_window(self):
+        window = App()
+        self.addCleanup(window.close)
+        window.show()
+        window.resize(1120, 740)
+        self.qt_app.processEvents()
+
+        scroll = window.page_stack.widget(0)
+        content = scroll.widget().layout().itemAt(0).widget()
+        window.resize(1920, 900)
+        self.qt_app.processEvents()
+
+        self.assertGreater(content.width(), 920)
+
     def test_mode_dropdown_uses_styled_menu_and_updates_selection(self):
         window = App()
         self.addCleanup(window.close)
