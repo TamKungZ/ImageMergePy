@@ -214,7 +214,6 @@ def show_about_dialog(parent, t, lang_codes) -> None:
     ok_button = Button("accent", parent=dialog)
     ok_button.setText(t("about_ok"))
     ok_button.setFixedWidth(104)
-    ok_button.setDefault(True)
     ok_button.clicked.connect(dialog.accept)
     footer_layout.addWidget(ok_button)
     root.addWidget(footer)

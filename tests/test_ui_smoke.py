@@ -7,7 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QThread
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from src.media_merge.config import (
     WORKFLOW_INSIDE_FOLDER,
@@ -46,6 +46,13 @@ class UiSmokeTests(unittest.TestCase):
             window._set_language(alternate)
             self.assertEqual(window.i18n.lang, alternate)
             self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
+
+    def test_about_dialog_builds_without_custom_button_default_error(self):
+        window = App()
+        self.addCleanup(window.close)
+
+        with patch.object(QDialog, "exec", return_value=0):
+            window.show_about_popup()
 
     def test_page_content_expands_with_window(self):
         window = App()
