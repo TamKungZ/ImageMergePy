@@ -298,6 +298,8 @@ jobs:
           installer_text = installer_file.read_text(encoding="utf-8")
           if not re.search(r"(?m)^InstallerType:\s*['\"]?wix['\"]?\s*$", installer_text):
               raise SystemExit("Expected the generated WinGet installer manifest to use WiX (MSI)")
+          if re.search(r"(?m)^[ \t]+ElevationRequirement:", installer_text):
+              raise SystemExit("Unexpected pre-existing ElevationRequirement in installer manifest")
           if re.search(r"(?m)^InstallerSwitches:", installer_text):
               raise SystemExit("Unexpected pre-existing InstallerSwitches block in installer manifest")
           switch_block = [
@@ -305,6 +307,20 @@ jobs:
               "  Silent: /qn /norestart IMAGEMERGE_ACCEPT_TERMS=1",
           ]
           installer_lines = installer_text.splitlines()
+          installer_entries = [
+              i for i, line in enumerate(installer_lines)
+              if re.match(r"^\s*-\s+Architecture:\s*x64\s*$", line)
+          ]
+          if len(installer_entries) != 1:
+              raise SystemExit(
+                  f"Expected exactly one x64 installer entry, found {len(installer_entries)}"
+              )
+          entry_line = installer_lines[installer_entries[0]]
+          entry_indent = entry_line[:len(entry_line) - len(entry_line.lstrip())]
+          installer_lines.insert(
+              installer_entries[0] + 1,
+              f"{entry_indent}  ElevationRequirement: elevationRequired",
+          )
           insert_at = next(
               (i for i, line in enumerate(installer_lines) if line.startswith("ManifestType:")),
               None,
@@ -317,6 +333,11 @@ jobs:
           final_installer = installer_file.read_text(encoding="utf-8")
           if "IMAGEMERGE_ACCEPT_TERMS=1" not in final_installer:
               raise SystemExit("Silent MSI agreement switch was not written to installer manifest")
+          if not re.search(
+              r"(?m)^[ \t]+ElevationRequirement:\s*elevationRequired\s*$",
+              final_installer,
+          ):
+              raise SystemExit("Elevation requirement was not written to the installer entry")
           print(f"Patched {installer_file}")
 
       - name: Validate patched manifest
