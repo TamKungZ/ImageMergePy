@@ -1,5 +1,5 @@
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -210,6 +210,12 @@ def show_about_dialog(parent, t, lang_codes) -> None:
     footer = styled(QWidget(), "aboutFooter")
     footer_layout = QHBoxLayout(footer)
     footer_layout.setContentsMargins(24, 10, 24, 12)
+    terms_button = Button("standard", parent=dialog)
+    terms_button.setText(t("about_terms"))
+    terms_button.clicked.connect(
+        lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(APP_DIR / "Terms_and_Policy.md")))
+    )
+    footer_layout.addWidget(terms_button)
     footer_layout.addStretch(1)
     ok_button = Button("accent", parent=dialog)
     ok_button.setText(t("about_ok"))

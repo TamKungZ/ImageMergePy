@@ -276,6 +276,9 @@ def nuitka_base_cmd(root: Path, output_dir: Path) -> list[str]:
     metadata_path = root / METADATA_FILE
     if metadata_path.exists():
         cmd.append(f"--include-data-file={metadata_path}=app_metadata.json")
+    terms_path = root / "Terms_and_Policy.md"
+    if terms_path.exists():
+        cmd.append(f"--include-data-file={terms_path}=Terms_and_Policy.md")
 
     font_dir = root / "build" / "fonts"
     font_files = sorted(font_dir.glob("*.ttf"))

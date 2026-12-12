@@ -7,6 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QThread
 from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from src.media_merge.config import (
@@ -17,7 +18,7 @@ from src.media_merge.config import (
 from src.media_merge.constants import MODE_COPY_KEEP, MODE_MOVE
 from src.media_merge.ui.app import App
 from src.media_merge.ui.styles import global_stylesheet
-from src.media_merge.ui.widgets import FluentMenu
+from src.media_merge.ui.widgets import Button, FluentMenu
 
 
 class UiSmokeTests(unittest.TestCase):
@@ -51,8 +52,23 @@ class UiSmokeTests(unittest.TestCase):
         window = App()
         self.addCleanup(window.close)
 
-        with patch.object(QDialog, "exec", return_value=0):
+        def inspect_about_dialog(dialog):
+            terms_buttons = [
+                button for button in dialog.findChildren(Button)
+                if getattr(button, "text", lambda: "")() == window.t("about_terms")
+            ]
+            self.assertEqual(len(terms_buttons), 1)
+            terms_buttons[0].click()
+            return 0
+
+        with (
+            patch.object(QDesktopServices, "openUrl", return_value=True) as open_url,
+            patch.object(QDialog, "exec", new=inspect_about_dialog),
+        ):
             window.show_about_popup()
+
+        self.assertTrue(open_url.called)
+        self.assertTrue(open_url.call_args.args[0].isLocalFile())
 
     def test_page_content_expands_with_window(self):
         window = App()
