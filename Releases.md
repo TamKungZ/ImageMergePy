@@ -1,3 +1,19 @@
+Tag: v3.0.1
+Release title: v3.0.1 - About Icon Packaging Fix
+Release notes:
+## ImageMerge v3.0.1
+
+### Highlights
+- Fixed the About dialog app icon missing from installed builds by including
+  the configured icon file in the Nuitka package.
+- The build now stops with a clear error if the configured About icon is missing.
+
+### Verification
+- `tests/test_build_nuitka.py` verifies the icon is included at the metadata-relative
+  path and that a missing configured icon fails the build.
+
+---
+
 Tag: v3.0.0
 Release title: v3.0.0 - Parenthetical Suffix Ordering
 Release notes:

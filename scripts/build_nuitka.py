@@ -276,6 +276,12 @@ def nuitka_base_cmd(root: Path, output_dir: Path) -> list[str]:
     metadata_path = root / METADATA_FILE
     if metadata_path.exists():
         cmd.append(f"--include-data-file={metadata_path}=app_metadata.json")
+    icon_relative = load_app_metadata(root).get("icon_png", "").strip()
+    if icon_relative:
+        icon_path = root / icon_relative
+        if not icon_path.is_file():
+            raise FileNotFoundError(f"About icon not found: {icon_path}")
+        cmd.append(f"--include-data-file={icon_path}={Path(icon_relative).as_posix()}")
     terms_path = root / "Terms_and_Policy.md"
     if terms_path.exists():
         cmd.append(f"--include-data-file={terms_path}=Terms_and_Policy.md")
