@@ -5,8 +5,8 @@ from pathlib import Path
 from unittest import mock
 
 from src.media_merge import workspace
-from src.media_merge.constants import MODE_INSIDE_FOLDER
-from src.media_merge.models import Logger, ProcessOptions
+from src.media_merge.constants import MODE_INSIDE_FOLDER, MODE_MOVE
+from src.media_merge.models import Logger, ProcessOptions, SourceFolder
 from src.media_merge.pipeline import process_media
 from src.media_merge.workspace import SafeWorkspace
 
@@ -59,6 +59,33 @@ class SafeWorkspaceCommitTests(unittest.TestCase):
 
             self.assertEqual([p.name for p in output.rglob("*") if ".imagemerge_temp" in p.parts], [])
             self.assertEqual(sorted(p.name for p in output.iterdir()), ["0001.jpg", "0002.jpg", "0003.jpg"])
+
+
+class MoveSymlinkTests(unittest.TestCase):
+    def test_move_imports_the_linked_file_not_the_link(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "real").mkdir()
+            (root / "in").mkdir()
+            (root / "real" / "a.jpg").write_bytes(b"AAAA")
+            try:
+                os.symlink(os.path.join("..", "real", "a.jpg"), root / "in" / "link.jpg")
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are not available")
+
+            _run(
+                ProcessOptions(
+                    mode=MODE_MOVE,
+                    output_dir=root / "out",
+                    inputs=[SourceFolder(root / "in")],
+                    use_safe_temp_workspace=False,
+                )
+            )
+
+            imported = root / "out" / "0001.jpg"
+            self.assertFalse(imported.is_symlink())
+            self.assertEqual(imported.read_bytes(), b"AAAA")
+            self.assertFalse((root / "in" / "link.jpg").exists())
 
 
 if __name__ == "__main__":

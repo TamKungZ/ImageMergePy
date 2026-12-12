@@ -31,6 +31,9 @@ def _transfer(ctx: JobContext, src: Path, dest: Path) -> None:
         if ctx.defer_deletes:
             shutil.copy2(src, dest)
             ctx.pending_deletes.append(src)
+        elif src.is_symlink():
+            shutil.copy2(src, dest)
+            src.unlink()
         else:
             shutil.move(str(src), str(dest))
         stats.moved += 1
