@@ -1,6 +1,6 @@
 """The two workspace pages: Merge folders, and the folder organizer (Add to library / Tidy a folder)."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ..constants import MODE_COPY_DELETE, MODE_COPY_KEEP, MODE_MOVE
 from .source_list import SourceListPanel
@@ -10,6 +10,7 @@ from .widgets import (
     ModeCard,
     PathCard,
     SectionLabel,
+    SmoothScrollArea,
     SettingsCard,
     SwitchCard,
     make_hint,
@@ -19,7 +20,7 @@ from .widgets import (
 MODE_ORDER = (MODE_COPY_KEEP, MODE_COPY_DELETE, MODE_MOVE)
 
 
-def _make_page() -> tuple[QScrollArea, QVBoxLayout]:
+def _make_page() -> tuple[SmoothScrollArea, QVBoxLayout]:
     """Scrollable page with a left-aligned, width-limited content column."""
     body = styled(QWidget(), "pageBody")
     outer = QHBoxLayout(body)
@@ -34,7 +35,7 @@ def _make_page() -> tuple[QScrollArea, QVBoxLayout]:
     outer.addWidget(content, 100)
     outer.addStretch(1)
 
-    scroll = QScrollArea()
+    scroll = SmoothScrollArea()
     scroll.setObjectName("pageScroll")
     scroll.setWidgetResizable(True)
     scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -65,7 +66,7 @@ def _group(lay: QVBoxLayout) -> QVBoxLayout:
 
 class PagesMixin:
     # ---------------------------------------------------------------- settings
-    def _build_settings_page(self) -> QScrollArea:
+    def _build_settings_page(self) -> SmoothScrollArea:
         scroll, lay = _make_page()
         self.settings_page_title, self.settings_page_desc = _page_header(lay)
 
@@ -90,7 +91,7 @@ class PagesMixin:
         return scroll
 
     # ------------------------------------------------------------------ merge
-    def _build_merge_page(self) -> QScrollArea:
+    def _build_merge_page(self) -> SmoothScrollArea:
         scroll, lay = _make_page()
         self.merge_page_title, self.merge_page_desc = _page_header(lay)
 
@@ -132,7 +133,7 @@ class PagesMixin:
         return scroll
 
     # -------------------------------------------------------------- organizer
-    def _build_organizer_page(self) -> QScrollArea:
+    def _build_organizer_page(self) -> SmoothScrollArea:
         scroll, lay = _make_page()
         self.main_page_title, self.main_page_desc = _page_header(lay)
 

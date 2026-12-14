@@ -6,7 +6,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QScrollArea,
     QSizePolicy,
     QTextEdit,
     QVBoxLayout,
@@ -16,7 +15,7 @@ from PySide6.QtWidgets import (
 from ..constants import APP_FALLBACK_TITLE, IMAGE_EXTS, LANGUAGE_NATIVE_NAMES, VIDEO_EXTS
 from ..metadata import APP_DIR, APP_METADATA
 from . import theme
-from .widgets import Button, IconWidget, styled
+from .widgets import Button, IconWidget, SmoothScrollArea, styled
 
 _ABOUT_TEMPLATE = """\
 <div style="line-height:1.45;">
@@ -236,7 +235,7 @@ def show_about_dialog(parent, t, lang_codes) -> None:
     body_layout.addLayout(details)
     body_layout.addStretch(1)
 
-    scroll = QScrollArea(dialog)
+    scroll = SmoothScrollArea(dialog)
     scroll.setObjectName("aboutScroll")
     scroll.setWidgetResizable(True)
     scroll.setFrameShape(QFrame.NoFrame)

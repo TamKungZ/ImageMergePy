@@ -6,9 +6,10 @@ from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QSettings, QThread
-from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QTextEdit
+from PySide6.QtCore import QPoint, QPointF, QSettings, QThread, Qt
+from PySide6.QtGui import QCloseEvent, QInputDevice, QPointingDevice, QWheelEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QTextEdit, QWidget
 
 from src.media_merge.config import (
     WORKFLOW_INSIDE_FOLDER,
@@ -20,7 +21,7 @@ from src.media_merge.ui.app import App
 from src.media_merge.ui.dialogs import show_terms_dialog
 from src.media_merge.ui.styles import global_stylesheet
 from src.media_merge.ui import theme
-from src.media_merge.ui.widgets import Button, FluentMenu
+from src.media_merge.ui.widgets import Button, FluentMenu, SmoothScrollArea, fade_in
 
 
 class UiSmokeTests(unittest.TestCase):
@@ -127,6 +128,133 @@ class UiSmokeTests(unittest.TestCase):
         self.qt_app.processEvents()
 
         self.assertGreater(content.width(), 920)
+
+    def test_mouse_wheel_scroll_is_animated_and_pixel_scroll_stays_direct(self):
+        area = SmoothScrollArea()
+        content = QWidget()
+        content.setFixedSize(200, 1000)
+        area.setWidget(content)
+        area.resize(240, 200)
+        area.show()
+        self.addCleanup(area.close)
+        self.qt_app.processEvents()
+
+        scrollbar = area.verticalScrollBar()
+        self.assertGreater(scrollbar.maximum(), 0)
+        wheel = QWheelEvent(
+            QPointF(30, 30),
+            QPointF(30, 30),
+            QPoint(),
+            QPoint(0, -120),
+            Qt.NoButton,
+            Qt.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        area.wheelEvent(wheel)
+        self.assertTrue(wheel.isAccepted())
+        QTest.qWait(180)
+        self.assertGreater(scrollbar.value(), 0)
+
+        mouse_device = QPointingDevice(
+            "test mouse",
+            8,
+            QInputDevice.DeviceType.Mouse,
+            QPointingDevice.PointerType.Generic,
+            QInputDevice.Capability.Position | QInputDevice.Capability.Scroll,
+            1,
+            3,
+        )
+        before = scrollbar.value()
+        mouse = QWheelEvent(
+            QPointF(30, 30),
+            QPointF(30, 30),
+            QPoint(0, -24),
+            QPoint(0, -120),
+            Qt.NoButton,
+            Qt.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+            device=mouse_device,
+        )
+        area.wheelEvent(mouse)
+        QTest.qWait(180)
+        self.assertEqual(scrollbar.value(), before + 60)
+
+        before = scrollbar.value()
+        trackpad_device = QPointingDevice(
+            "test trackpad",
+            7,
+            QInputDevice.DeviceType.TouchPad,
+            QPointingDevice.PointerType.Generic,
+            QInputDevice.Capability.Scroll | QInputDevice.Capability.PixelScroll,
+            1,
+            0,
+        )
+        trackpad = QWheelEvent(
+            QPointF(30, 30),
+            QPointF(30, 30),
+            QPoint(0, -24),
+            QPoint(),
+            Qt.NoButton,
+            Qt.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+            device=trackpad_device,
+        )
+        area.wheelEvent(trackpad)
+        self.assertEqual(scrollbar.value(), before + 24)
+
+        before = scrollbar.value()
+        for _ in range(2):
+            fine_wheel = QWheelEvent(
+                QPointF(30, 30),
+                QPointF(30, 30),
+                QPoint(),
+                QPoint(0, -1),
+                Qt.NoButton,
+                Qt.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            )
+            area.wheelEvent(fine_wheel)
+        QTest.qWait(180)
+        self.assertEqual(scrollbar.value(), before + 1)
+
+    def test_scroll_at_inner_area_boundary_is_ignored_for_parent(self):
+        area = SmoothScrollArea()
+        content = QWidget()
+        content.setFixedSize(200, 100)
+        area.setWidget(content)
+        area.resize(240, 200)
+        area.show()
+        self.addCleanup(area.close)
+        self.qt_app.processEvents()
+
+        wheel = QWheelEvent(
+            QPointF(30, 30),
+            QPointF(30, 30),
+            QPoint(),
+            QPoint(0, -120),
+            Qt.NoButton,
+            Qt.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        area.wheelEvent(wheel)
+        self.assertFalse(wheel.isAccepted())
+
+    def test_restarting_fade_does_not_clear_the_new_effect(self):
+        widget = QWidget()
+        widget.show()
+        self.addCleanup(widget.close)
+
+        fade_in(widget, 30)
+        fade_in(widget, 400)
+        latest_effect = widget.graphicsEffect()
+        QTest.qWait(80)
+
+        self.assertIs(widget.graphicsEffect(), latest_effect)
 
     def test_mode_dropdown_uses_styled_menu_and_updates_selection(self):
         window = self._create_window()

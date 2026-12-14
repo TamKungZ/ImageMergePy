@@ -1,6 +1,6 @@
 """Windows 11 style building blocks. Chrome is painted here from theme.current(); text uses QSS object names."""
 from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import QInputDevice, QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractButton,
     QComboBox,
@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
+    QScrollArea,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
@@ -39,15 +40,105 @@ def ui_font(base: QFont, px: int, bold: bool = False) -> QFont:
 
 
 def fade_in(widget: QWidget, ms: int = 220) -> None:
+    previous = getattr(widget, "_fade_in_animation", None)
+    if previous is not None:
+        previous.stop()
+        previous.deleteLater()
+    if widget.graphicsEffect() is not None:
+        widget.setGraphicsEffect(None)
+
     effect = QGraphicsOpacityEffect(widget)
     widget.setGraphicsEffect(effect)
     anim = QPropertyAnimation(effect, b"opacity", widget)
+    setattr(widget, "_fade_in_animation", anim)
     anim.setDuration(ms)
     anim.setStartValue(0.0)
     anim.setEndValue(1.0)
     anim.setEasingCurve(QEasingCurve.OutCubic)
-    anim.finished.connect(lambda: widget.setGraphicsEffect(None))
+
+    def clear_effect() -> None:
+        if getattr(widget, "_fade_in_animation", None) is anim:
+            widget.setGraphicsEffect(None)
+            delattr(widget, "_fade_in_animation")
+
+    anim.finished.connect(clear_effect)
     anim.start(QAbstractAnimation.DeleteWhenStopped)
+
+
+class SmoothScrollArea(QScrollArea):
+    """Animate mouse-wheel steps while leaving native pixel-based trackpad scrolling intact."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._wheel_animation = QPropertyAnimation(self.verticalScrollBar(), b"value", self)
+        self._wheel_animation.setDuration(150)
+        self._wheel_animation.setEasingCurve(QEasingCurve.OutCubic)
+        self._wheel_remainder = 0.0
+
+    def wheelEvent(self, event):
+        if event.modifiers() & Qt.ControlModifier:
+            super().wheelEvent(event)
+            return
+
+        bar = self.verticalScrollBar()
+        pixel_delta = event.pixelDelta().y()
+        use_pixel_delta = (
+            pixel_delta != 0
+            and event.device().type() == QInputDevice.DeviceType.TouchPad
+        )
+        delta = pixel_delta if use_pixel_delta else 0
+        animated = not use_pixel_delta
+        if animated:
+            angle_delta = event.angleDelta().y()
+            if not angle_delta:
+                super().wheelEvent(event)
+                return
+            wheel_step = max(bar.singleStep(), 12) * 3
+            wheel_distance = angle_delta / 120 * wheel_step + self._wheel_remainder
+            delta = int(wheel_distance)
+            self._wheel_remainder = wheel_distance - delta
+            if not delta:
+                at_edge = (
+                    angle_delta > 0 and bar.value() <= bar.minimum()
+                ) or (
+                    angle_delta < 0 and bar.value() >= bar.maximum()
+                )
+                if at_edge:
+                    self._wheel_remainder = 0.0
+                    event.ignore()
+                else:
+                    event.accept()
+                return
+        else:
+            self._wheel_remainder = 0.0
+
+        running = self._wheel_animation.state() == QAbstractAnimation.Running
+        base = (
+            int(self._wheel_animation.endValue())
+            if animated and running
+            else bar.value()
+        )
+        target = max(bar.minimum(), min(bar.maximum(), base - delta))
+        at_edge = (
+            delta > 0 and bar.value() <= bar.minimum() and target == bar.minimum()
+        ) or (
+            delta < 0 and bar.value() >= bar.maximum() and target == bar.maximum()
+        )
+        if at_edge:
+            self._wheel_animation.stop()
+            self._wheel_remainder = 0.0
+            event.ignore()
+            return
+
+        if not animated:
+            self._wheel_animation.stop()
+            bar.setValue(max(bar.minimum(), min(bar.maximum(), bar.value() - delta)))
+        elif target != base:
+            self._wheel_animation.stop()
+            self._wheel_animation.setStartValue(bar.value())
+            self._wheel_animation.setEndValue(target)
+            self._wheel_animation.start()
+        event.accept()
 
 
 class _Interactive:

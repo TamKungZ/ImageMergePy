@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QScrollArea,
     QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
@@ -16,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from ..models import SourceFolder
 from . import theme
-from .widgets import ElidedLabel, IconWidget, _Interactive, make_button, repolish, styled, ui_font
+from .widgets import ElidedLabel, IconWidget, SmoothScrollArea, _Interactive, make_button, repolish, styled, ui_font
 
 _ROW_HEIGHT = 44
 _VISIBLE_ROWS = 4
@@ -227,7 +226,7 @@ class SourceListPanel(QFrame):
         zone_lay.addWidget(self._zone)
         self._body.addWidget(zone_host)
 
-        self._scroll = QScrollArea()
+        self._scroll = SmoothScrollArea()
         self._scroll.setObjectName("listScroll")
         self._scroll.setWidgetResizable(True)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
