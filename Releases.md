@@ -1,5 +1,5 @@
 Tag: v3.0.1
-Release title: v3.0.1 - About Icon Packaging Fix
+Release title: v3.0.1 - UI and Packaging Improvements
 Release notes:
 ## ImageMerge v3.0.1
 
