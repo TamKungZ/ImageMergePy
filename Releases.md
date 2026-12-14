@@ -9,8 +9,12 @@ Release notes:
 - The build now stops with a clear error if the configured About icon is missing.
 - Fixed MSIX taskbar and Start menu icons by generating the required scaled and
   unplated assets, and added a correctly sized wide tile logo.
+- Added a Settings page for changing the interface language and choosing the
+  System, Light, or Dark theme. These preferences are saved between launches.
 
 ### Verification
+- `tests/test_ui_smoke.py` verifies the Settings page and persistence of language
+  and theme preferences.
 - `tests/test_build_nuitka.py` verifies the icon is included at the metadata-relative
   path and that a missing configured icon fails the build.
 
