@@ -1,12 +1,11 @@
 """Window shell: theme, navigation pane, page stack and the command bar."""
-from PySide6.QtCore import QPoint
-from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QPalette
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
-from ..constants import LANGUAGE_NATIVE_NAMES, WORKFLOW_INSIDE_FOLDER, WORKFLOW_MAIN_FOLDER, WORKFLOW_MERGE
+from ..constants import WORKFLOW_INSIDE_FOLDER, WORKFLOW_MAIN_FOLDER, WORKFLOW_MERGE
 from . import theme
 from .styles import global_stylesheet
-from .widgets import FluentMenu, NavItem, styled
+from .widgets import NavItem, styled
 from .window_effects import apply_title_bar
 
 _NAV_ICONS = {WORKFLOW_MERGE: "merge", WORKFLOW_MAIN_FOLDER: "library", WORKFLOW_INSIDE_FOLDER: "sort"}
@@ -22,7 +21,10 @@ class AppLayoutMixin:
 
     def _apply_theme(self) -> None:
         """Follow the system light/dark setting; also re-applies the font after a language change."""
-        pal = theme.set_theme(theme.system_prefers_dark(), self._accent)
+        dark = self._theme_mode == "dark" or (
+            self._theme_mode == "system" and theme.system_prefers_dark()
+        )
+        pal = theme.set_theme(dark, self._accent)
         app = QApplication.instance()
         palette = QPalette()
         text = QColor(pal.text)
@@ -77,27 +79,13 @@ class AppLayoutMixin:
 
         lay.addStretch(1)
 
-        self.lang_item = NavItem("language", "globe", selectable=False)
-        self.lang_item.clicked.connect(lambda _key: self._show_language_menu())
-        lay.addWidget(self.lang_item)
+        self.settings_item = NavItem("settings", "settings")
+        self.settings_item.clicked.connect(lambda _key: self._show_settings())
+        lay.addWidget(self.settings_item)
         self.about_item = NavItem("about", "info", selectable=False)
         self.about_item.clicked.connect(lambda _key: self.show_about_popup())
         lay.addWidget(self.about_item)
         return side
-
-    def _show_language_menu(self) -> None:
-        menu = FluentMenu(self)
-        group = QActionGroup(menu)
-        group.setExclusive(True)
-        for code in self._lang_codes:
-            action = QAction(LANGUAGE_NATIVE_NAMES.get(code, code.upper()), menu)
-            action.setCheckable(True)
-            action.setChecked(code == self.i18n.lang)
-            action.triggered.connect(lambda _checked=False, c=code: self._set_language(c))
-            group.addAction(action)
-            menu.addAction(action)
-        height = menu.sizeHint().height()
-        menu.exec(self.lang_item.mapToGlobal(QPoint(8, -height - 4)))
 
     def _build_ui(self):
         central = QWidget(self)
@@ -114,8 +102,11 @@ class AppLayoutMixin:
         self.page_stack = QStackedWidget()
         self.page_stack.addWidget(self._build_merge_page())
         self.page_stack.addWidget(self._build_organizer_page())
+        self.settings_page = self._build_settings_page()
+        self.page_stack.addWidget(self.settings_page)
         main.addWidget(self.page_stack, 1)
-        main.addWidget(self._build_action_bar())
+        self.action_bar = self._build_action_bar()
+        main.addWidget(self.action_bar)
         root.addLayout(main, 1)
 
         self._set_output_path("")

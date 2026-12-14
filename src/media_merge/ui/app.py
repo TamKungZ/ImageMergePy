@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QThread, QUrl
+from PySide6.QtCore import QSettings, QThread, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox
 
@@ -31,10 +31,15 @@ from .widgets import SwitchCard, fade_in, repolish
 
 
 class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMainWindow):
-    def __init__(self):
+    def __init__(self, settings: QSettings | None = None):
         super().__init__()
-        self.i18n = I18n(detect_language())
+        self.settings = settings if settings is not None else QSettings("TamKungZ", "ImageMerge")
+        saved_language = self.settings.value("language", detect_language(), type=str)
+        self.i18n = I18n(saved_language if saved_language in SUPPORTED_LANGS else detect_language())
         self.t = self.i18n.t
+        saved_theme = self.settings.value("theme", "system", type=str)
+        self._theme_mode = saved_theme if saved_theme in ("system", "light", "dark") else "system"
+        self._settings_save_failed = False
 
         self.setWindowTitle(self.t("app_title") or APP_FALLBACK_TITLE)
         self.resize(1120, 740)
@@ -64,6 +69,40 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self.font_family = setup_app_fonts(lang)
         self._apply_theme()
         self._retranslate_ui()
+        self._save_preference("language", lang)
+
+    def _set_theme_mode(self, mode: str):
+        if mode not in ("system", "light", "dark") or mode == self._theme_mode:
+            return
+        self._theme_mode = mode
+        self._apply_theme()
+        self._save_preference("theme", mode)
+
+    def _save_preference(self, key: str, value: str):
+        self.settings.setValue(key, value)
+        self.settings.sync()
+        if self.settings.status() != QSettings.NoError and not self._settings_save_failed:
+            self._settings_save_failed = True
+            QMessageBox.warning(self, self.t("app_title"), self.t("settings_save_error"))
+
+    def _on_settings_language_changed(self, index: int):
+        lang = self.language_combo.itemData(index)
+        if lang:
+            self._set_language(lang)
+
+    def _on_settings_theme_changed(self, index: int):
+        mode = self.theme_combo.itemData(index)
+        if mode:
+            self._set_theme_mode(mode)
+
+    def _show_settings(self):
+        if self.is_running:
+            return
+        self.page_stack.setCurrentWidget(self.settings_page)
+        self.action_bar.hide()
+        self._apply_nav_state()
+        if self.isVisible():
+            fade_in(self.settings_page)
 
     def show_about_popup(self):
         show_about_dialog(self, self.t, self._lang_codes)
@@ -74,8 +113,10 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
             self._set_workflow(workflow)
 
     def _apply_nav_state(self):
+        settings_open = self.page_stack.currentWidget() == self.settings_page
         for workflow, item in self._nav_items.items():
-            item.set_active(workflow == self._current_workflow)
+            item.set_active(not settings_open and workflow == self._current_workflow)
+        self.settings_item.set_active(settings_open)
 
     def _apply_organizer_state(self):
         is_inside = self._current_workflow == WORKFLOW_INSIDE_FOLDER
@@ -92,6 +133,7 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
             workflow = WORKFLOW_MERGE
         self._current_workflow = workflow
         self.page_stack.setCurrentIndex(0 if workflow == WORKFLOW_MERGE else 1)
+        self.action_bar.show()
         self.open_btn.setVisible(False)
         self._apply_organizer_state()
         self._retranslate_ui()

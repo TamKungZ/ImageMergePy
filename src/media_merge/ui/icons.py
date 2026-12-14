@@ -68,6 +68,19 @@ def _info(p, c):
     p.drawPoint(QPointF(8, 5.1))
 
 
+def _settings(p, c):
+    p.drawLine(QPointF(8, 1.2), QPointF(8, 4))
+    p.drawLine(QPointF(8, 12), QPointF(8, 14.8))
+    p.drawLine(QPointF(1.2, 8), QPointF(4, 8))
+    p.drawLine(QPointF(12, 8), QPointF(14.8, 8))
+    p.drawLine(QPointF(3.2, 3.2), QPointF(5.2, 5.2))
+    p.drawLine(QPointF(10.8, 10.8), QPointF(12.8, 12.8))
+    p.drawLine(QPointF(12.8, 3.2), QPointF(10.8, 5.2))
+    p.drawLine(QPointF(5.2, 10.8), QPointF(3.2, 12.8))
+    p.drawEllipse(QRectF(3, 3, 10, 10))
+    p.drawEllipse(QRectF(6, 6, 4, 4))
+
+
 def _copy(p, c):
     p.drawRoundedRect(QRectF(5.5, 5.5, 8, 8), 1.4, 1.4)
     p.drawPolyline(_pts(10.5, 5.5, 10.5, 3.6, 3.6, 3.6, 3.6, 10.4, 5.5, 10.4))
@@ -108,6 +121,7 @@ _ICONS = {
     "sort": _sort,
     "globe": _globe,
     "info": _info,
+    "settings": _settings,
     "copy": _copy,
     "arrow_right": _arrow_right,
     "shield": _shield,

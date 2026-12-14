@@ -1,11 +1,12 @@
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QThread
+from PySide6.QtCore import QSettings, QThread
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QTextEdit
 
@@ -18,6 +19,7 @@ from src.media_merge.constants import MODE_COPY_KEEP, MODE_MOVE
 from src.media_merge.ui.app import App
 from src.media_merge.ui.dialogs import show_terms_dialog
 from src.media_merge.ui.styles import global_stylesheet
+from src.media_merge.ui import theme
 from src.media_merge.ui.widgets import Button, FluentMenu
 
 
@@ -26,11 +28,20 @@ class UiSmokeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.qt_app = QApplication.instance() or QApplication([])
 
-    def test_app_builds_pages_and_reuses_central_stylesheet(self):
-        window = App()
+    def _create_window(self, settings=None):
+        if settings is None:
+            temp_dir = tempfile.TemporaryDirectory()
+            self.addCleanup(temp_dir.cleanup)
+            settings_path = Path(temp_dir.name) / "settings.ini"
+            settings = QSettings(str(settings_path), QSettings.IniFormat)
+        window = App(settings)
         self.addCleanup(window.close)
+        return window
 
-        self.assertEqual(window.page_stack.count(), 2)
+    def test_app_builds_pages_and_reuses_central_stylesheet(self):
+        window = self._create_window()
+
+        self.assertEqual(window.page_stack.count(), 3)
         self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
 
         for workflow, expected_page in (
@@ -48,9 +59,35 @@ class UiSmokeTests(unittest.TestCase):
             self.assertEqual(window.i18n.lang, alternate)
             self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
 
+    def test_settings_page_persists_language_and_theme(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        settings_path = Path(temp_dir.name) / "settings.ini"
+        settings = QSettings(str(settings_path), QSettings.IniFormat)
+        window = self._create_window(settings)
+
+        window.settings_item.clicked.emit("settings")
+        self.assertEqual(window.page_stack.currentWidget(), window.settings_page)
+        self.assertTrue(window.action_bar.isHidden())
+        window._set_workflow(WORKFLOW_MERGE)
+        self.assertFalse(window.action_bar.isHidden())
+        window._show_settings()
+
+        language = next(code for code in window._lang_codes if code != window.i18n.lang)
+        window.language_combo.setCurrentIndex(window.language_combo.findData(language))
+        window.theme_combo.setCurrentIndex(window.theme_combo.findData("dark"))
+        self.assertEqual(settings.value("language"), language)
+        self.assertEqual(settings.value("theme"), "dark")
+
+        reopened = self._create_window(QSettings(str(settings_path), QSettings.IniFormat))
+        self.assertEqual(reopened.i18n.lang, language)
+        self.assertEqual(reopened._theme_mode, "dark")
+        self.assertEqual(reopened.theme_combo.currentData(), "dark")
+        self.assertTrue(theme.current().dark)
+        reopened._set_theme_mode("system")
+
     def test_about_dialog_builds_without_custom_button_default_error(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
 
         def inspect_about_dialog(dialog):
             terms_buttons = [
@@ -67,8 +104,7 @@ class UiSmokeTests(unittest.TestCase):
             window.show_about_popup()
 
     def test_terms_dialog_displays_markdown_content_in_popup(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
 
         def inspect_terms_dialog(dialog):
             editors = dialog.findChildren(QTextEdit)
@@ -80,8 +116,7 @@ class UiSmokeTests(unittest.TestCase):
             show_terms_dialog(window, window.t)
 
     def test_page_content_expands_with_window(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
         window.show()
         window.resize(1120, 740)
         self.qt_app.processEvents()
@@ -94,8 +129,7 @@ class UiSmokeTests(unittest.TestCase):
         self.assertGreater(content.width(), 920)
 
     def test_mode_dropdown_uses_styled_menu_and_updates_selection(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
         combo = window.mode_card.combo
         menus = []
 
@@ -112,8 +146,7 @@ class UiSmokeTests(unittest.TestCase):
         self.assertEqual(combo.currentData(), "copy_delete")
 
     def test_destructive_mode_selection_prompts_and_applies_on_yes(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
 
         with patch.object(window, "_confirm_destructive_choice", return_value=True) as confirm:
             window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_MOVE))
@@ -123,8 +156,7 @@ class UiSmokeTests(unittest.TestCase):
         self.assertEqual(window._current_mode, MODE_MOVE)
 
     def test_destructive_mode_selection_reverts_on_no(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
 
         with patch.object(window, "_confirm_destructive_choice", return_value=False) as confirm:
             window.mode_card.combo.setCurrentIndex(window.mode_card.combo.findData(MODE_MOVE))
@@ -134,8 +166,7 @@ class UiSmokeTests(unittest.TestCase):
         self.assertEqual(window._current_mode, MODE_COPY_KEEP)
 
     def test_destructive_switches_apply_only_after_yes(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
 
         with patch.object(window, "_confirm_destructive_choice", return_value=False) as confirm:
             window.clear_output_opt.setChecked(True)
@@ -159,8 +190,7 @@ class UiSmokeTests(unittest.TestCase):
         self.assertTrue(window.org_remove_duplicates_opt.isChecked())
 
     def test_confirmation_dialog_has_yes_and_no_with_no_as_default(self):
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
         dialogs = []
 
         with (
@@ -175,8 +205,7 @@ class UiSmokeTests(unittest.TestCase):
     def test_source_list_prefix_mode_warning_and_switch(self):
         from src.media_merge.constants import MODE_COPY_DELETE, MODE_COPY_KEEP
 
-        window = App()
-        self.addCleanup(window.close)
+        window = self._create_window()
 
         panel = window.merge_sources
         self.assertTrue(panel.add(Path("/tmp/a")))
@@ -200,7 +229,7 @@ class UiSmokeTests(unittest.TestCase):
         self.assertNotEqual(window.clear_output_opt.isChecked(), before)
 
     def test_close_during_job_is_deferred_until_worker_stops(self):
-        window = App()
+        window = self._create_window()
         worker_thread = QThread(window)
         worker_thread.finished.connect(window._on_process_finished)
 

@@ -4,7 +4,17 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLay
 
 from ..constants import MODE_COPY_DELETE, MODE_COPY_KEEP, MODE_MOVE
 from .source_list import SourceListPanel
-from .widgets import InfoBar, ModeCard, PathCard, SectionLabel, SwitchCard, make_hint, styled
+from .widgets import (
+    ChevronComboBox,
+    InfoBar,
+    ModeCard,
+    PathCard,
+    SectionLabel,
+    SettingsCard,
+    SwitchCard,
+    make_hint,
+    styled,
+)
 
 MODE_ORDER = (MODE_COPY_KEEP, MODE_COPY_DELETE, MODE_MOVE)
 
@@ -54,6 +64,31 @@ def _group(lay: QVBoxLayout) -> QVBoxLayout:
 
 
 class PagesMixin:
+    # ---------------------------------------------------------------- settings
+    def _build_settings_page(self) -> QScrollArea:
+        scroll, lay = _make_page()
+        self.settings_page_title, self.settings_page_desc = _page_header(lay)
+
+        group = _group(lay)
+        self.language_settings_card = SettingsCard("globe")
+        self.language_combo = ChevronComboBox()
+        self.language_combo.setObjectName("cardCombo")
+        self.language_combo.setFixedWidth(220)
+        self.language_combo.currentIndexChanged.connect(self._on_settings_language_changed)
+        self.language_settings_card.controls.addWidget(self.language_combo)
+        group.addWidget(self.language_settings_card)
+
+        self.theme_settings_card = SettingsCard("settings")
+        self.theme_combo = ChevronComboBox()
+        self.theme_combo.setObjectName("cardCombo")
+        self.theme_combo.setFixedWidth(220)
+        self.theme_combo.currentIndexChanged.connect(self._on_settings_theme_changed)
+        self.theme_settings_card.controls.addWidget(self.theme_combo)
+        group.addWidget(self.theme_settings_card)
+
+        lay.addStretch(1)
+        return scroll
+
     # ------------------------------------------------------------------ merge
     def _build_merge_page(self) -> QScrollArea:
         scroll, lay = _make_page()

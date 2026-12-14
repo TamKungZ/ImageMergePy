@@ -38,8 +38,32 @@ class AppLocalizationMixin:
         self.app_name_label.setText(title)
         for workflow, (name_key, desc_key) in _NAV_TEXT.items():
             self._nav_items[workflow].set_texts(t(name_key), t(desc_key))
-        self.lang_item.set_texts(t("label_language"), "", LANGUAGE_NATIVE_NAMES.get(self.i18n.lang, self.i18n.lang))
+        self.settings_item.set_texts(t("btn_settings"), t("settings_page_desc"))
         self.about_item.set_texts(t("btn_about"))
+
+        self.settings_page_title.setText(t("settings_page_title"))
+        self.settings_page_desc.setText(t("settings_page_desc"))
+        self.language_settings_card.set_texts(t("label_language"), t("settings_language_desc"))
+        self.language_combo.setAccessibleName(t("label_language"))
+        self.language_combo.blockSignals(True)
+        self.language_combo.clear()
+        for code in self._lang_codes:
+            self.language_combo.addItem(LANGUAGE_NATIVE_NAMES.get(code, code.upper()), code)
+        self.language_combo.setCurrentIndex(self.language_combo.findData(self.i18n.lang))
+        self.language_combo.blockSignals(False)
+
+        self.theme_settings_card.set_texts(t("settings_theme"), t("settings_theme_desc"))
+        self.theme_combo.setAccessibleName(t("settings_theme"))
+        self.theme_combo.blockSignals(True)
+        self.theme_combo.clear()
+        for mode, key in (
+            ("system", "theme_system"),
+            ("light", "theme_light"),
+            ("dark", "theme_dark"),
+        ):
+            self.theme_combo.addItem(t(key), mode)
+        self.theme_combo.setCurrentIndex(self.theme_combo.findData(self._theme_mode))
+        self.theme_combo.blockSignals(False)
 
         is_inside = self._current_workflow == WORKFLOW_INSIDE_FOLDER
 
