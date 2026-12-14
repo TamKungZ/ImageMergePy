@@ -11,10 +11,13 @@ Release notes:
   unplated assets, and added a correctly sized wide tile logo.
 - Added a Settings page for changing the interface language and choosing the
   System, Light, or Dark theme. These preferences are saved between launches.
+- Smoothed mouse-wheel scrolling, preserved native trackpad scrolling, and
+  improved wheel handling in nested scroll areas. Interrupted page fades no
+  longer clear a newer animation.
 
 ### Verification
 - `tests/test_ui_smoke.py` verifies the Settings page and persistence of language
-  and theme preferences.
+  and theme preferences, scrolling behavior, and interrupted fade animations.
 - `tests/test_build_nuitka.py` verifies the icon is included at the metadata-relative
   path and that a missing configured icon fails the build.
 
