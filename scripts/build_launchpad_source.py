@@ -304,7 +304,7 @@ def main() -> int:
         "--revision",
         type=int,
         default=1,
-        help="Ubuntu package revision (the trailing .N in 3.0.0ubuntu26.04.N); "
+        help="Ubuntu package revision (the trailing .N in 3.0.1ubuntu26.04.N); "
         "raise it to re-upload the same release with packaging fixes",
     )
     parser.add_argument("--changelog-note", default="", help="Extra changelog line")
