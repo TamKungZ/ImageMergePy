@@ -7,6 +7,8 @@ Release notes:
 - Fixed the About dialog app icon missing from installed builds by including
   the configured icon file in the Nuitka package.
 - The build now stops with a clear error if the configured About icon is missing.
+- Fixed MSIX taskbar and Start menu icons by generating the required scaled and
+  unplated assets, and added a correctly sized wide tile logo.
 
 ### Verification
 - `tests/test_build_nuitka.py` verifies the icon is included at the metadata-relative
