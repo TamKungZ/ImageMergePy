@@ -680,24 +680,17 @@ jobs:
           }
 
           $standardWxsPath = "installer\ImageMerge.wxs"
-          $msStoreWxsPath = "installer\ImageMergeGUI.wxs"
 
           Write-WixDefinition -WxsPath $standardWxsPath -ProductName "ImageMerge" -UpgradeCode "C5A07E9D-9634-44F0-8D8E-050A2F31A8E9" -RegistryName "ImageMerge" -AddCommandPath
-          Write-WixDefinition -WxsPath $msStoreWxsPath -ProductName "ImageMergeGUI" -UpgradeCode "A7E84311-245A-4287-B710-95A783D047A8" -RegistryName "ImageMergeGUI"
 
           $wixArch = if ($archLabel -eq "x86") { "x86" } else { "x64" }
 
           $standardMsiOutput = "release_assets\ImageMerge-windows-$archLabel.msi"
-          $msStoreMsiOutput = "release_assets\ImageMergeGUI-windows-$archLabel-msstore.msi"
 
           candle -dSourceDir="$distDir" installer\ImageMergeFiles.wxs -arch $wixArch
           candle -dSourceDir="$distDir" $standardWxsPath -arch $wixArch
           light -spdb -ext WixUIExtension ImageMerge.wixobj ImageMergeFiles.wixobj -o $standardMsiOutput
           Sign-ReleaseFile -Path $standardMsiOutput
-
-          candle -dSourceDir="$distDir" $msStoreWxsPath -arch $wixArch
-          light -spdb -ext WixUIExtension ImageMergeGUI.wixobj ImageMergeFiles.wixobj -o $msStoreMsiOutput
-          Sign-ReleaseFile -Path $msStoreMsiOutput
 
           $iconSource = "assets/icons/app-icon-1024.png"
           if (-not (Test-Path $iconSource)) { throw "Missing icon source for MSIX: $iconSource" }
@@ -844,8 +837,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $smokeScript = Join-Path $PWD 'scripts\smoke_gui.py'
           $installers = @(
-            @{ Path = 'release_assets\ImageMerge-windows-x64.msi'; InstallDir = (Join-Path $env:ProgramFiles 'ImageMerge') },
-            @{ Path = 'release_assets\ImageMergeGUI-windows-x64-msstore.msi'; InstallDir = (Join-Path $env:ProgramFiles 'ImageMergeGUI') }
+            @{ Path = 'release_assets\ImageMerge-windows-x64.msi'; InstallDir = (Join-Path $env:ProgramFiles 'ImageMerge') }
           )
 
           foreach ($installer in $installers) {
@@ -938,6 +930,7 @@ jobs:
           python - <<'PY'
           import os
           import shutil
+          import tarfile
           import zipfile
           from pathlib import Path
 
@@ -986,6 +979,36 @@ jobs:
                           raise FileNotFoundError(f'{document} missing from {archive_path}')
               shutil.rmtree(staging_root, ignore_errors=True)
 
+          def tar_dir(name: str, source_dir: Path, top_level: str = 'ImageMerge'):
+              if not source_dir.exists():
+                  raise FileNotFoundError(f'Missing build output: {source_dir}')
+              staging_root = root / 'tar_staging' / name
+              if staging_root.exists():
+                  shutil.rmtree(staging_root)
+              payload_root = staging_root / top_level
+              payload_root.parent.mkdir(parents=True, exist_ok=True)
+              if source_dir.is_dir():
+                  shutil.copytree(source_dir, payload_root, dirs_exist_ok=True)
+              else:
+                  raise FileNotFoundError(f'Unsupported build output type: {source_dir}')
+              for document in ('Terms_and_Policy.md', 'LICENSE'):
+                  if not (payload_root / document).is_file():
+                      shutil.copy2(root / document, staging_root / document)
+
+              archive_path = out / f'{name}.tar.gz'
+              with tarfile.open(archive_path, 'w:gz') as archive:
+                  archive.add(payload_root, arcname=top_level)
+                  for document in ('Terms_and_Policy.md', 'LICENSE'):
+                      root_document = staging_root / document
+                      if root_document.is_file():
+                          archive.add(root_document, arcname=document)
+              with tarfile.open(archive_path, 'r:gz') as archive:
+                  archived_files = set(archive.getnames())
+                  for document in ('Terms_and_Policy.md', 'LICENSE'):
+                      if document not in archived_files and f'{top_level}/{document}' not in archived_files:
+                          raise FileNotFoundError(f'{document} missing from {archive_path}')
+              shutil.rmtree(staging_root, ignore_errors=True)
+
           def first_existing(candidates):
               for candidate in candidates:
                   if candidate.exists():
@@ -1011,7 +1034,7 @@ jobs:
               ])
               if dist_dir is None:
                   raise FileNotFoundError('Missing Linux dist folder (MainApp.dist/ImageMerge.dist)')
-              zip_dir(f'ImageMerge-linux-{arch}', dist_dir, 'ImageMerge')
+              tar_dir(f'ImageMerge-linux-{arch}', dist_dir, 'ImageMerge')
           elif runner == 'macOS':
               import platform
               arch = normalize_arch(platform.machine())
@@ -1061,9 +1084,8 @@ jobs:
             ImageMerge-linux-x64.deb
             ImageMerge-linux-x64.rpm
             ImageMerge-linux-x64.AppImage
-            ImageMerge-linux-x64.zip
+            ImageMerge-linux-x64.tar.gz
             ImageMerge-windows-x64.msi
-            ImageMergeGUI-windows-x64-msstore.msi
             ImageMergeGUI-windows-x64.msix
             ImageMerge-windows-x64.zip
             ImageMerge-macos-binary-arm64.zip
@@ -1135,7 +1157,7 @@ jobs:
         shell: bash
         run: |
           cd release_files
-          # ImageMerge* also covers ImageMergeGUI-* (MSIX / Microsoft Store MSI).
+          # ImageMerge* also covers ImageMergeGUI-* (MSIX).
           sha256sum ImageMerge* > SHA256SUMS
 
       - name: Import GPG keys (Linux + Windows)

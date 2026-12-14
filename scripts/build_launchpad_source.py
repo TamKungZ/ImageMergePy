@@ -114,32 +114,65 @@ def normalize_line_endings(*paths: Path) -> None:
 def extract_runtime(archive: Path, destination: Path) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
-    with zipfile.ZipFile(archive) as zip_file:
-        members = zip_file.infolist()
-        for member in members:
-            target = (destination / member.filename).resolve()
-            if not is_inside(target, root):
-                raise ValueError(f"Unsafe path in runtime archive: {member.filename}")
+    extracted_members: list[tuple[str, bool]] = []
+    if zipfile.is_zipfile(archive):
+        with zipfile.ZipFile(archive) as zip_file:
+            members = zip_file.infolist()
+            for member in members:
+                target = (destination / member.filename).resolve()
+                if not is_inside(target, root):
+                    raise ValueError(f"Unsafe path in runtime archive: {member.filename}")
 
-        for member in members:
-            target = destination / member.filename
-            mode = (member.external_attr >> 16) & 0o7777
-            if member.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if stat.S_ISLNK((member.external_attr >> 16) & 0xFFFF):
-                link_target = zip_file.read(member).decode("utf-8")
-                link_path = (target.parent / link_target).resolve()
-                if not is_inside(link_path, root):
-                    raise ValueError(f"Unsafe symlink in runtime archive: {member.filename}")
-                target.unlink(missing_ok=True)
-                os.symlink(link_target, target)
-                continue
-            with zip_file.open(member) as source, open(target, "wb") as output:
-                shutil.copyfileobj(source, output)
-            if mode:
-                target.chmod(mode | stat.S_IRUSR | stat.S_IWUSR)
+            for member in members:
+                target = destination / member.filename
+                mode = (member.external_attr >> 16) & 0o7777
+                if member.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    extracted_members.append((member.filename, True))
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if stat.S_ISLNK((member.external_attr >> 16) & 0xFFFF):
+                    link_target = zip_file.read(member).decode("utf-8")
+                    link_path = (target.parent / link_target).resolve()
+                    if not is_inside(link_path, root):
+                        raise ValueError(f"Unsafe symlink in runtime archive: {member.filename}")
+                    target.unlink(missing_ok=True)
+                    os.symlink(link_target, target)
+                    extracted_members.append((member.filename, False))
+                    continue
+                with zip_file.open(member) as source, open(target, "wb") as output:
+                    shutil.copyfileobj(source, output)
+                if mode:
+                    target.chmod(mode | stat.S_IRUSR | stat.S_IWUSR)
+                extracted_members.append((member.filename, False))
+    elif tarfile.is_tarfile(archive):
+        with tarfile.open(archive, "r:*") as tar_file:
+            members = tar_file.getmembers()
+            for member in members:
+                target = (destination / member.name).resolve()
+                if not is_inside(target, root):
+                    raise ValueError(f"Unsafe path in runtime archive: {member.name}")
+                if member.issym() or member.islnk() or not (member.isdir() or member.isfile()):
+                    raise ValueError(f"Unsupported file in runtime archive: {member.name}")
+
+            for member in members:
+                target = destination / member.name
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    extracted_members.append((member.name, True))
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source = tar_file.extractfile(member)
+                if source is None:
+                    raise ValueError(f"Could not read runtime archive member: {member.name}")
+                with source, open(target, "wb") as output:
+                    shutil.copyfileobj(source, output)
+                mode = member.mode & 0o777
+                if mode:
+                    target.chmod(mode | stat.S_IRUSR | stat.S_IWUSR)
+                extracted_members.append((member.name, False))
+    else:
+        raise ValueError(f"Unsupported runtime archive format: {archive}")
 
     runtime_dir = destination / "ImageMerge"
     binary = runtime_dir / "ImageMerge"
@@ -148,10 +181,10 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
     binary.chmod(binary.stat().st_mode | 0o755)
 
     missing = [
-        member.filename
-        for member in members
-        if not member.is_dir() and not (destination / member.filename).is_symlink()
-        and not (destination / member.filename).is_file()
+        name
+        for name, is_dir in extracted_members
+        if not is_dir and not (destination / name).is_symlink()
+        and not (destination / name).is_file()
     ]
     if missing:
         raise FileNotFoundError(f"Runtime files missing after extraction: {missing[:5]}")

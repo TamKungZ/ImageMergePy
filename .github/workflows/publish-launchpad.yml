@@ -95,9 +95,12 @@ jobs:
             echo "Launchpad uploads are disabled for prereleases."
             exit 1
           fi
-          asset="$(printf '%s' "$release" | jq -r '.assets[] | select(.name == "ImageMerge-linux-x64.zip") | .name' | head -n 1)"
-          if [ "$asset" != "ImageMerge-linux-x64.zip" ]; then
-            echo "Release $tag does not contain ImageMerge-linux-x64.zip."
+          if printf '%s' "$release" | jq -e 'any(.assets[]; .name == "ImageMerge-linux-x64.tar.gz")' >/dev/null; then
+            archive="ImageMerge-linux-x64.tar.gz"
+          elif printf '%s' "$release" | jq -e 'any(.assets[]; .name == "ImageMerge-linux-x64.zip")' >/dev/null; then
+            archive="ImageMerge-linux-x64.zip"
+          else
+            echo "Release $tag does not contain the Linux standalone runtime archive."
             exit 1
           fi
 
@@ -109,6 +112,7 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "revision=$PACKAGE_REVISION" >> "$GITHUB_OUTPUT"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
 
       - name: Validate Launchpad signing key
         shell: bash
@@ -140,12 +144,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RUNTIME_ARCHIVE: ${{ steps.meta.outputs.archive }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/imagemerge-release"
           gh release download "${{ steps.meta.outputs.tag }}" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern "ImageMerge-linux-x64.zip" \
+            --pattern "$RUNTIME_ARCHIVE" \
             --dir "$RUNNER_TEMP/imagemerge-release"
 
       - name: Install Debian source upload tools
@@ -160,6 +165,7 @@ jobs:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE_LINUX }}
           MAINTAINER_EMAIL: ${{ inputs.maintainer_email }}
           CHANGELOG_NOTE: ${{ inputs.changelog_note }}
+          RUNTIME_ARCHIVE: ${{ steps.meta.outputs.archive }}
         run: |
           set -euo pipefail
           if [[ ! "$MAINTAINER_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
@@ -200,7 +206,7 @@ jobs:
 
           mkdir -p "$RUNNER_TEMP/launchpad-source"
           python3 scripts/build_launchpad_source.py \
-            --archive "$RUNNER_TEMP/imagemerge-release/ImageMerge-linux-x64.zip" \
+            --archive "$RUNNER_TEMP/imagemerge-release/$RUNTIME_ARCHIVE" \
             --tag "${{ steps.meta.outputs.tag }}" \
             --suite "${{ matrix.suite }}" \
             --output-dir "$RUNNER_TEMP/launchpad-source" \

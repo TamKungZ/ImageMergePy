@@ -1,3 +1,5 @@
+import io
+import os
 import stat
 import tarfile
 import tempfile
@@ -17,6 +19,16 @@ def write_runtime_zip(archive: Path, entries: dict[str, int]) -> None:
             zip_file.writestr(info, "data")
 
 
+def write_runtime_tar(archive: Path, entries: dict[str, int]) -> None:
+    with tarfile.open(archive, "w:gz") as tar_file:
+        for name, mode in entries.items():
+            info = tarfile.TarInfo(name)
+            info.mode = mode
+            data = b"data"
+            info.size = len(data)
+            tar_file.addfile(info, io.BytesIO(data))
+
+
 class LaunchpadPackageTests(unittest.TestCase):
     def test_extract_runtime_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -30,6 +42,18 @@ class LaunchpadPackageTests(unittest.TestCase):
 
             self.assertFalse((root / "outside").exists())
 
+    def test_extract_runtime_rejects_tar_path_traversal(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            archive = root / "runtime.tar.gz"
+            write_runtime_tar(archive, {"../outside": 0o644})
+
+            with self.assertRaisesRegex(ValueError, "Unsafe path"):
+                extract_runtime(archive, root / "extract")
+
+            self.assertFalse((root / "outside").exists())
+
+    @unittest.skipIf(os.name == "nt", "Unix permission bits are not representable on Windows")
     def test_extract_runtime_restores_permissions(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -43,6 +67,23 @@ class LaunchpadPackageTests(unittest.TestCase):
 
             self.assertEqual((runtime_dir / "ImageMerge").stat().st_mode & 0o777, 0o755)
             self.assertEqual((runtime_dir / "_opcode.so").stat().st_mode & 0o777, 0o755)
+
+    def test_extract_runtime_restores_tar_permissions(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            archive = root / "runtime.tar.gz"
+            write_runtime_tar(
+                archive,
+                {"ImageMerge/ImageMerge": 0o644, "ImageMerge/_opcode.so": 0o755},
+            )
+
+            runtime_dir = extract_runtime(archive, root / "extract")
+
+            self.assertTrue((runtime_dir / "ImageMerge").is_file())
+            self.assertTrue((runtime_dir / "_opcode.so").is_file())
+            if os.name != "nt":
+                self.assertEqual((runtime_dir / "ImageMerge").stat().st_mode & 0o777, 0o755)
+                self.assertEqual((runtime_dir / "_opcode.so").stat().st_mode & 0o777, 0o755)
 
     def run_build(self, keep_in_tarball, check_result=None):
         with tempfile.TemporaryDirectory() as temp_dir:
