@@ -11,7 +11,20 @@ Release notes:
 - Simplified macOS downloads by removing standalone binary ZIPs; app bundles
   remain available for Apple Silicon and Intel Macs.
 
+### Security
+- Skip symlinks that point outside input folders by default; `--follow-symlinks`
+  is an explicit opt-in for trusted folders. Non-regular media entries are skipped.
+- Protect the staging workspace from symlink redirection and restrict GUI
+  diagnostic logs to `0600` with their directory set to `0700` on POSIX.
+- Harden Launchpad runtime extraction against path traversal, escaping symlinks,
+  oversized archives, and setuid/setgid permissions.
+- Render file paths and other untrusted text literally in the UI and logs.
+- Pin GitHub Actions to commit SHAs, pin `fpm`, verify the AppImage tool download,
+  pass GPG signing passphrases through stdin, and use HTTPS for timestamping.
+
 ### Verification
+- `tests/test_security.py` covers untrusted source entries, staging paths,
+  runtime archive extraction, private log permissions, and plain-text UI output.
 - `tests/test_ui_smoke.py` verifies the window has a loaded application icon.
 - `tests/test_launchpad_package.py` verifies PPA source packages include the
   desktop entry and icon installation rules.
