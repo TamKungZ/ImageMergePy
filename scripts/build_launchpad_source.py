@@ -111,6 +111,28 @@ def normalize_line_endings(*paths: Path) -> None:
                 path.write_bytes(data.replace(crlf, lf))
 
 
+# A Nuitka standalone runtime is a few hundred MB; anything near this is a decompression bomb.
+MAX_RUNTIME_BYTES = 4 * 1024**3
+
+
+def _require_real_path_inside(path: Path, root: Path, name: str) -> None:
+    """Refuse to touch ``path`` if following the symlinks that already exist leaves ``root``.
+
+    ``Path.resolve()`` of the *archive name* alone is not enough: an earlier member can be a
+    symlink (``a -> b/..`` followed by ``b -> .``) that makes a later ``a/x`` land outside.
+    """
+    if not is_inside(Path(os.path.realpath(path)), root):
+        raise ValueError(f"Unsafe path in runtime archive: {name}")
+
+
+def _verify_no_escaping_symlinks(destination: Path, root: Path) -> None:
+    for current, dirnames, filenames in os.walk(destination):
+        for name in (*dirnames, *filenames):
+            path = Path(current) / name
+            if path.is_symlink() and not is_inside(Path(os.path.realpath(path)), root):
+                raise ValueError(f"Unsafe symlink in runtime archive: {path.relative_to(destination)}")
+
+
 def extract_runtime(archive: Path, destination: Path) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
@@ -118,6 +140,8 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
     if zipfile.is_zipfile(archive):
         with zipfile.ZipFile(archive) as zip_file:
             members = zip_file.infolist()
+            if sum(member.file_size for member in members) > MAX_RUNTIME_BYTES:
+                raise ValueError("Runtime archive is unreasonably large")
             for member in members:
                 target = (destination / member.filename).resolve()
                 if not is_inside(target, root):
@@ -125,7 +149,9 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
 
             for member in members:
                 target = destination / member.filename
-                mode = (member.external_attr >> 16) & 0o7777
+                _require_real_path_inside(target.parent, root, member.filename)
+                # Permission bits only: setuid / setgid / sticky must never come from an archive.
+                mode = (member.external_attr >> 16) & 0o777
                 if member.is_dir():
                     target.mkdir(parents=True, exist_ok=True)
                     extracted_members.append((member.filename, True))
@@ -133,6 +159,8 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if stat.S_ISLNK((member.external_attr >> 16) & 0xFFFF):
                     link_target = zip_file.read(member).decode("utf-8")
+                    if os.path.isabs(link_target) or "\\" in link_target:
+                        raise ValueError(f"Unsafe symlink in runtime archive: {member.filename}")
                     link_path = (target.parent / link_target).resolve()
                     if not is_inside(link_path, root):
                         raise ValueError(f"Unsafe symlink in runtime archive: {member.filename}")
@@ -140,6 +168,8 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
                     os.symlink(link_target, target)
                     extracted_members.append((member.filename, False))
                     continue
+                if target.is_symlink():  # never write *through* a link planted by an earlier member
+                    target.unlink()
                 with zip_file.open(member) as source, open(target, "wb") as output:
                     shutil.copyfileobj(source, output)
                 if mode:
@@ -148,6 +178,8 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
     elif tarfile.is_tarfile(archive):
         with tarfile.open(archive, "r:*") as tar_file:
             members = tar_file.getmembers()
+            if sum(member.size for member in members if member.isfile()) > MAX_RUNTIME_BYTES:
+                raise ValueError("Runtime archive is unreasonably large")
             for member in members:
                 target = (destination / member.name).resolve()
                 if not is_inside(target, root):
@@ -157,6 +189,7 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
 
             for member in members:
                 target = destination / member.name
+                _require_real_path_inside(target.parent, root, member.name)
                 if member.isdir():
                     target.mkdir(parents=True, exist_ok=True)
                     extracted_members.append((member.name, True))
@@ -173,6 +206,10 @@ def extract_runtime(archive: Path, destination: Path) -> Path:
                 extracted_members.append((member.name, False))
     else:
         raise ValueError(f"Unsupported runtime archive format: {archive}")
+
+    # Symlinks may legitimately exist (libfoo.so -> libfoo.so.1) but every one must resolve
+    # inside the runtime; otherwise copytree() later would copy the link's target into the .deb.
+    _verify_no_escaping_symlinks(destination, root)
 
     runtime_dir = destination / "ImageMerge"
     binary = runtime_dir / "ImageMerge"
