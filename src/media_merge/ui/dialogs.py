@@ -1,3 +1,5 @@
+import html
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
@@ -50,15 +52,15 @@ def build_about_html(t, lang_codes) -> str:
         for key in ("mode_copy_keep", "mode_copy_delete", "mode_move", "mode_main_folder", "mode_inside_folder")
     )
     return _ABOUT_TEMPLATE.format(
-        app_name=APP_METADATA.get("app_name") or APP_FALLBACK_TITLE,
+        app_name=html.escape(APP_METADATA.get("app_name") or APP_FALLBACK_TITLE),
         app_desc=t("app_desc"),
         muted=theme.current().text2,
         version_label=t("about_version"),
-        version=APP_METADATA.get("product_version") or APP_METADATA.get("file_version") or "-",
+        version=html.escape(APP_METADATA.get("product_version") or APP_METADATA.get("file_version") or "-"),
         developer_label=t("about_developer"),
-        company=APP_METADATA.get("company_name") or "-",
+        company=html.escape(APP_METADATA.get("company_name") or "-"),
         license_label=t("about_license"),
-        license_note=APP_METADATA.get("copyright") or "MIT License",
+        license_note=html.escape(APP_METADATA.get("copyright") or "MIT License"),
         features_label=t("about_features"),
         feature_merge=t("about_feature_merge"),
         feature_deduplicate=t("about_feature_deduplicate"),

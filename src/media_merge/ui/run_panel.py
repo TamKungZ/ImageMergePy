@@ -1,5 +1,6 @@
 """Bottom command bar: status, results, Start / Cancel, and a log that slides open."""
-from PySide6.QtCore import QEasingCurve, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QVariantAnimation, Qt
+from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QTextEdit, QVBoxLayout, QWidget
 
 from .widgets import StatChip, StatusIcon, make_button, styled
@@ -36,6 +37,7 @@ class RunPanelMixin:
         self.status_icon = StatusIcon(16)
         status_row.addWidget(self.status_icon)
         self.status_label = QLabel()
+        self.status_label.setTextFormat(Qt.PlainText)  # status text can contain file paths
         self.status_label.setObjectName("statusText")
         self.status_label.setWordWrap(True)
         status_row.addWidget(self.status_label, 1)
@@ -113,6 +115,23 @@ class RunPanelMixin:
         self._log_anim.valueChanged.connect(lambda v: self._log_host.setFixedHeight(int(v)))
         self._log_anim.finished.connect(self._on_log_anim_finished)
         return host
+
+    def append_log(self, line: str) -> None:
+        """Add one log line as *plain text*.
+
+        ``QTextEdit.append`` sniffs for HTML, so a file named ``<a href=...>..</a>.jpg``
+        would be rendered as markup and could hide or fake log lines.
+        """
+        edit = self.log_text
+        bar = edit.verticalScrollBar()
+        follow = bar.value() >= bar.maximum() - 2
+        cursor = QTextCursor(edit.document())
+        cursor.movePosition(QTextCursor.End)
+        if not edit.document().isEmpty():
+            cursor.insertBlock()
+        cursor.insertText(line)
+        if follow:
+            bar.setValue(bar.maximum())
 
     def _on_log_anim_finished(self) -> None:
         if not self._log_open:

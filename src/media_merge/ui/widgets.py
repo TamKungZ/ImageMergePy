@@ -1,4 +1,6 @@
 """Windows 11 style building blocks. Chrome is painted here from theme.current(); text uses QSS object names."""
+import html
+
 from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QInputDevice, QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
@@ -201,13 +203,15 @@ class ElidedLabel(QLabel):
         super().__init__(parent)
         self._full = text
         self._mode = mode
+        self.setTextFormat(Qt.PlainText)  # paths are data, never markup
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.setMinimumWidth(40)
         self.set_full_text(text)
 
     def set_full_text(self, text: str) -> None:
         self._full = text
-        self.setToolTip(text)
+        # Tooltips auto-detect rich text too; force a plain, escaped rendering.
+        self.setToolTip(f"<p style='white-space:pre'>{html.escape(text)}</p>")
         self._apply()
 
     def _apply(self) -> None:

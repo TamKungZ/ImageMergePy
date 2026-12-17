@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QThread, QUrl
+from PySide6.QtCore import QSettings, QThread, QUrl, Qt
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox
 
@@ -326,7 +326,7 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self.worker.moveToThread(self.worker_thread)
 
         self.worker_thread.started.connect(self.worker.run)
-        self.worker.log_line.connect(self.log_text.append)
+        self.worker.log_line.connect(self.append_log)
         self.worker.progress_changed.connect(self._on_progress)
         self.worker.stats_ready.connect(self._apply_stats)
         self.worker.process_done.connect(self._on_worker_process_done)
@@ -382,7 +382,13 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
     def _on_worker_process_error(self, msg: str):
         self._set_status(msg, "error")
         self._set_log_visible(True)
-        QMessageBox.critical(self, self.t("app_title"), msg)
+        # The message can quote file paths, so it must never be parsed as HTML.
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Critical)
+        box.setWindowTitle(self.t("app_title"))
+        box.setTextFormat(Qt.PlainText)
+        box.setText(msg)
+        box.exec()
 
     def closeEvent(self, event):
         if self._close_when_worker_stops:
