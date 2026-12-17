@@ -3,13 +3,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.media_merge.media_ops import (
-    Logger,
-    MODE_COPY_KEEP,
-    MODE_INSIDE_FOLDER,
-    process_media,
-)
+from src.media_merge.config import MODE_COPY_KEEP, MODE_INSIDE_FOLDER
 from src.media_merge.media_ordering import build_output_name, normalize_prefix, organize_output
+from src.media_merge.models import Logger, ProcessOptions, SourceFolder
+from src.media_merge.pipeline import process_media
 
 
 class MediaOrderingTests(unittest.TestCase):
@@ -48,17 +45,17 @@ class MediaProcessingTests(unittest.TestCase):
             logs: list[str] = []
 
             with patch(
-                "src.media_merge.media_ops.sha256_file",
-                side_effect=AssertionError("hashing is unnecessary when duplicates are allowed"),
+                "src.media_merge.merger.DuplicateIndex",
+                side_effect=AssertionError("duplicate indexing is unnecessary when duplicates are allowed"),
             ):
-                process_media(
-                    input_dir_configs=[{"path": input_dir, "prefix": ""}],
-                    output_dir=output_dir,
-                    mode=MODE_COPY_KEEP,
-                    clear_output_first=False,
-                    remove_duplicates_in_place=False,
-                    allow_duplicate_files=True,
-                    use_safe_temp_workspace=False,
+                stats = process_media(
+                    ProcessOptions(
+                        mode=MODE_COPY_KEEP,
+                        output_dir=output_dir,
+                        inputs=[SourceFolder(input_dir)],
+                        allow_duplicate_files=True,
+                        use_safe_temp_workspace=False,
+                    ),
                     logger=Logger(logs.append),
                 )
 
@@ -66,6 +63,8 @@ class MediaProcessingTests(unittest.TestCase):
                 sorted(path.name for path in output_dir.iterdir()),
                 ["0001.jpg", "0002.jpg"],
             )
+            self.assertEqual(stats.copied, 1)
+            self.assertEqual(stats.skipped, 0)
             self.assertIn("log_copied", logs)
             self.assertNotIn("log_duplicate_skip", logs)
 
@@ -80,14 +79,13 @@ class MediaProcessingTests(unittest.TestCase):
             (output_dir / "0001.jpg").write_bytes(b"same content")
             logs: list[str] = []
 
-            process_media(
-                input_dir_configs=[{"path": input_dir, "prefix": ""}],
-                output_dir=output_dir,
-                mode=MODE_COPY_KEEP,
-                clear_output_first=False,
-                remove_duplicates_in_place=False,
-                allow_duplicate_files=False,
-                use_safe_temp_workspace=False,
+            stats = process_media(
+                ProcessOptions(
+                    mode=MODE_COPY_KEEP,
+                    output_dir=output_dir,
+                    inputs=[SourceFolder(input_dir)],
+                    use_safe_temp_workspace=False,
+                ),
                 logger=Logger(logs.append),
             )
 
@@ -95,6 +93,7 @@ class MediaProcessingTests(unittest.TestCase):
                 [path.name for path in output_dir.iterdir()],
                 ["0001.jpg"],
             )
+            self.assertEqual(stats.skipped, 1)
             self.assertIn("log_duplicate_skip", logs)
 
     def test_inside_organizer_only_organizes_once_without_dedupe(self):
@@ -104,22 +103,21 @@ class MediaProcessingTests(unittest.TestCase):
             logs: list[str] = []
 
             with patch(
-                "src.media_merge.media_ops.organize_output",
+                "src.media_merge.inside_organizer.organize_output",
                 wraps=organize_output,
             ) as organize:
-                process_media(
-                    input_dir_configs=[],
-                    output_dir=output_dir,
-                    mode=MODE_INSIDE_FOLDER,
-                    clear_output_first=False,
-                    remove_duplicates_in_place=False,
-                    allow_duplicate_files=False,
-                    use_safe_temp_workspace=False,
+                stats = process_media(
+                    ProcessOptions(
+                        mode=MODE_INSIDE_FOLDER,
+                        output_dir=output_dir,
+                        use_safe_temp_workspace=False,
+                    ),
                     logger=Logger(logs.append),
                 )
 
             organize.assert_called_once()
             self.assertEqual([path.name for path in output_dir.iterdir()], ["0001.jpg"])
+            self.assertEqual(stats.total_output, 1)
 
 
 if __name__ == "__main__":
