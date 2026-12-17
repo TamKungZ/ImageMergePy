@@ -1055,14 +1055,6 @@ jobs:
           elif runner == 'macOS':
               import platform
               arch = normalize_arch(platform.machine())
-              dist_dir = first_existing([
-                  root / 'dist' / 'macos-binary' / 'MainApp.dist',
-                  root / 'dist' / 'macos-binary' / 'ImageMerge.dist',
-              ])
-              if dist_dir is None:
-                  raise FileNotFoundError('Missing macOS binary dist folder (MainApp.dist/ImageMerge.dist)')
-              zip_dir(f'ImageMerge-macos-binary-{arch}', dist_dir, 'ImageMerge')
-
               app_candidates = sorted((root / 'dist' / 'macos-app').glob('*.app'))
               if not app_candidates:
                   raise FileNotFoundError('Missing macOS app bundle (*.app) in dist/macos-app')
@@ -1105,8 +1097,6 @@ jobs:
             ImageMerge-windows-x64.msi
             ImageMergeGUI-windows-x64.msix
             ImageMerge-windows-x64.zip
-            ImageMerge-macos-binary-arm64.zip
-            ImageMerge-macos-binary-x64.zip
             ImageMerge-macos-app-arm64.zip
             ImageMerge-macos-app-x64.zip
           )
