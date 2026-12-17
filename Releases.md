@@ -1,3 +1,21 @@
+Tag: Unreleased
+Release title: Unreleased changes
+Release notes:
+## Unreleased
+
+### Highlights
+- Fixed missing Linux application icons by adding desktop entries and
+  `hicolor` icons to DEB, PPA, and RPM packages, and ensuring AppImage bundles
+  include the expected icon assets.
+- Set the application window icon on Linux.
+
+### Verification
+- `tests/test_ui_smoke.py` verifies the window has a loaded application icon.
+- `tests/test_launchpad_package.py` verifies PPA source packages include the
+  desktop entry and icon installation rules.
+
+---
+
 Tag: v3.0.1
 Release title: v3.0.1 - UI and Packaging Improvements
 Release notes:
