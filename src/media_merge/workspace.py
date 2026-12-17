@@ -24,24 +24,49 @@ class SafeWorkspace:
 
     STALE_AFTER = 24 * 3600  # seconds
 
+    def _temp_root(self) -> Path:
+        return self.output_dir / TEMP_ROOT_NAME
+
+    def _require_real_temp_root(self, root: Path) -> None:
+        """The staging root must be a real folder that lives inside the output folder.
+
+        The output folder can be shared or pre-populated by someone else. A symlink
+        named like the staging root would redirect both the staging files and the
+        stale-session cleanup (an ``rmtree``) to any folder the user can write to.
+        """
+        if root.is_symlink() or (root.exists() and not root.is_dir()):
+            raise ValueError(
+                f"Refusing to use {root}: it must be a regular folder, not a link or file. "
+                "Remove it and run again."
+            )
+
     def _remove_stale_sessions(self) -> None:
-        root = self.output_dir / TEMP_ROOT_NAME
-        if not root.is_dir():
+        root = self._temp_root()
+        if root.is_symlink() or not root.is_dir():
             return
         now = time.time()
         for old in root.glob("session-*"):
             try:
+                if old.is_symlink() or not old.is_dir():
+                    continue
                 if now - old.stat().st_mtime > self.STALE_AFTER:
                     shutil.rmtree(old, ignore_errors=True)
             except OSError:
                 pass
 
     def __enter__(self) -> "SafeWorkspace":
+        root = self._temp_root()
+        self._require_real_temp_root(root)
         self._remove_stale_sessions()
-        self.session_dir = self.output_dir / TEMP_ROOT_NAME / f"session-{uuid.uuid4().hex}"
+        try:
+            os.mkdir(root, 0o700)  # private: staged files are copies of the user's library
+        except FileExistsError:
+            self._require_real_temp_root(root)  # re-check right before use
+        self.session_dir = root / f"session-{uuid.uuid4().hex}"
         self.work_dir = self.session_dir / "output"
         try:
-            self.work_dir.mkdir(parents=True, exist_ok=True)
+            os.mkdir(self.session_dir, 0o700)
+            os.mkdir(self.work_dir, 0o700)
             for path in self.output_dir.iterdir():
                 if is_media_file(path):
                     link_or_copy(path, self.work_dir / path.name)
