@@ -12,6 +12,7 @@ from .config import (
     MODE_MOVE,
 )
 from .i18n import t_identity
+from .models import SourceFolder
 from .media_ordering import (
     build_output_name,
     collect_source_media,
@@ -196,7 +197,12 @@ def process_media(
             except Exception as exc:
                 logger.write(tr("log_skip_unreadable_output", path=file_path, error=exc))
 
-    source_items = collect_source_media(source_scan_configs)
+    source_items = collect_source_media(
+        [
+            SourceFolder(path=config["path"], prefix=config.get("prefix", ""))
+            for config in source_scan_configs
+        ]
+    )
     logger.write(tr("log_found_media", count=len(source_items)))
 
     added = 0
