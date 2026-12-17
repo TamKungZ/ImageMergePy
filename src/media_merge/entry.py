@@ -20,6 +20,8 @@ def _setup_gui_diagnostics():
     try:
         path = _log_file_path()
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name == "posix":
+            os.chmod(path.parent, 0o700)
         try:
             if path.exists() and path.stat().st_size > 1_000_000:
                 path.replace(path.with_suffix(".log.old"))
@@ -27,6 +29,12 @@ def _setup_gui_diagnostics():
             pass
         # The log holds file paths and tracebacks: keep it private to this user (no-op on Windows).
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        if os.name == "posix":
+            try:
+                os.fchmod(fd, 0o600)
+            except OSError:
+                os.close(fd)
+                raise
         log = os.fdopen(fd, "a", encoding="utf-8", buffering=1)
         log.write(f"\n=== {datetime.now().isoformat(timespec='seconds')} start (argv={sys.argv}) ===\n")
         faulthandler.enable(file=log, all_threads=True)

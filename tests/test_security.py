@@ -242,5 +242,30 @@ class UiPlainTextTests(unittest.TestCase):
         self.assertEqual(self._window().status_label.textFormat(), Qt.PlainText)
 
 
+@unittest.skipUnless(POSIX, "permission bits need POSIX")
+class DiagnosticLogPermissionTests(unittest.TestCase):
+    def test_existing_log_and_directory_are_restricted(self):
+        from src.media_merge import entry
+
+        with tempfile.TemporaryDirectory() as temp:
+            log_dir = Path(temp) / "ImageMerge"
+            log_dir.mkdir()
+            path = log_dir / "error.log"
+            path.write_text("previous log")
+            path.chmod(0o644)
+            log_dir.chmod(0o755)
+
+            with (
+                patch.object(entry, "_log_file_path", return_value=path),
+                patch.object(entry.faulthandler, "enable"),
+            ):
+                log = entry._setup_gui_diagnostics()
+
+            self.assertIsNotNone(log)
+            self.addCleanup(log.close)
+            self.assertEqual(stat.S_IMODE(log_dir.stat().st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
+
 if __name__ == "__main__":
     unittest.main()
