@@ -254,6 +254,18 @@ jobs:
           package_docs = pkg_root / 'usr' / 'share' / 'doc' / 'imagemerge'
           package_docs.mkdir(parents=True, exist_ok=True)
           shutil.copy2(root / 'Terms_and_Policy.md', package_docs / 'Terms_and_Policy.md')
+          applications_dir = pkg_root / 'usr' / 'share' / 'applications'
+          applications_dir.mkdir(parents=True, exist_ok=True)
+          shutil.copy2(
+              root / 'packaging' / 'launchpad' / 'debian' / 'imagemerge.desktop',
+              applications_dir / 'imagemerge.desktop',
+          )
+          package_icon_dir = pkg_root / 'usr' / 'share' / 'icons' / 'hicolor' / '256x256' / 'apps'
+          package_icon_dir.mkdir(parents=True, exist_ok=True)
+          shutil.copy2(
+              root / 'assets' / 'icons' / 'app-icon-256.png',
+              package_icon_dir / 'imagemerge.png',
+          )
 
           bin_dir = pkg_root / 'usr' / 'bin'
           bin_dir.mkdir(parents=True, exist_ok=True)
@@ -269,7 +281,12 @@ jobs:
           appimage_docs = appdir / 'usr' / 'share' / 'doc' / 'imagemerge'
           appimage_docs.mkdir(parents=True, exist_ok=True)
           shutil.copy2(root / 'Terms_and_Policy.md', appimage_docs / 'Terms_and_Policy.md')
-          (appdir / 'usr' / 'share' / 'applications').mkdir(parents=True, exist_ok=True)
+          appimage_icon_dir = appdir / 'usr' / 'share' / 'icons' / 'hicolor' / '256x256' / 'apps'
+          appimage_icon_dir.mkdir(parents=True, exist_ok=True)
+          shutil.copy2(
+              root / 'assets' / 'icons' / 'app-icon-256.png',
+              appimage_icon_dir / 'imagemerge.png',
+          )
 
           app_lib_dir = appdir / 'usr' / 'lib' / 'ImageMerge'
 

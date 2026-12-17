@@ -12,6 +12,10 @@ override_dh_shlibdeps:
 override_dh_makeshlibs:
 
 override_dh_auto_install:
-	install -d debian/imagemerge/opt/ImageMerge debian/imagemerge/usr/bin
+	install -d debian/imagemerge/opt/ImageMerge debian/imagemerge/usr/bin \
+		debian/imagemerge/usr/share/applications \
+		debian/imagemerge/usr/share/icons/hicolor/256x256/apps
 	cp -a runtime/ImageMerge/. debian/imagemerge/opt/ImageMerge/
 	install -m 0755 packaging/imagemerge debian/imagemerge/usr/bin/imagemerge
+	install -m 0644 debian/imagemerge.desktop debian/imagemerge/usr/share/applications/imagemerge.desktop
+	install -m 0644 debian/imagemerge.png debian/imagemerge/usr/share/icons/hicolor/256x256/apps/imagemerge.png

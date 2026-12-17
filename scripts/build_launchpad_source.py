@@ -244,6 +244,10 @@ def build_source_package(
         shutil.copy2(root / "LICENSE", package_dir / "LICENSE")
         shutil.copy2(root / "Terms_and_Policy.md", package_dir / "Terms_and_Policy.md")
         shutil.copytree(template_dir, package_dir / "debian")
+        shutil.copy2(
+            root / "assets" / "icons" / "app-icon-256.png",
+            package_dir / "debian" / "imagemerge.png",
+        )
         control_file = package_dir / "debian" / "control"
         control_text = control_file.read_text(encoding="utf-8").replace(
             "__LAUNCHPAD_MAINTAINER_EMAIL__",

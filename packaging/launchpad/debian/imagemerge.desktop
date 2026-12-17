@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ImageMerge
+Comment=Open-source image and video merge tool
+Exec=/usr/bin/imagemerge
+Icon=imagemerge
+Terminal=false
+Categories=Graphics;Utility;

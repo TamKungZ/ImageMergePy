@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QThread, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox
 
 from ..config import SUPPORTED_LANGS, detect_language
@@ -20,6 +20,7 @@ from ..constants import (
 from ..i18n import I18n
 from ..media_ordering import normalize_prefix
 from ..models import ProcessOptions, ProcessStats, SourceFolder
+from ..metadata import APP_DIR, APP_METADATA
 from ..worker import ProcessWorker
 from .dialogs import show_about_dialog
 from .fonts import setup_app_fonts
@@ -42,6 +43,8 @@ class App(AppLayoutMixin, PagesMixin, RunPanelMixin, AppLocalizationMixin, QMain
         self._settings_save_failed = False
 
         self.setWindowTitle(self.t("app_title") or APP_FALLBACK_TITLE)
+        icon_path = APP_DIR / (APP_METADATA.get("icon_png") or "assets/icons/app-icon-256.png")
+        self.setWindowIcon(QIcon(str(icon_path)))
         self.resize(1120, 740)
         self.setMinimumSize(980, 640)
 
