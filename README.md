@@ -189,7 +189,9 @@ Input folders must already exist. `--clear-output` removes media files from the
 output before processing. `--remove-duplicates` applies only to
 `inside_folder`; `--allow-duplicates` imports matching files instead of
 skipping them. Safe temporary staging is on by default; use `--no-safe-temp` to
-write directly to the output folder.
+write directly to the output folder. Symlinks pointing outside an input folder
+are skipped by default; use `--follow-symlinks` only when you trust the input
+folders to import their targets.
 
 ## For developers
 
