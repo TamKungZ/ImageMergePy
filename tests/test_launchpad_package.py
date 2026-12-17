@@ -110,7 +110,19 @@ class LaunchpadPackageTests(unittest.TestCase):
                 self.assertTrue((cwd / "runtime" / "ImageMerge" / "ImageMerge").is_file())
                 self.assertTrue((cwd / "runtime" / "ImageMerge" / "_opcode.so").is_file())
                 self.assertTrue((cwd / "packaging" / "imagemerge").is_file())
-                self.assertNotIn(b"\r", (cwd / "debian" / "rules").read_bytes())
+                self.assertTrue((cwd / "debian" / "imagemerge.png").is_file())
+                desktop_entry = (cwd / "debian" / "imagemerge.desktop").read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn("Exec=/usr/bin/imagemerge", desktop_entry)
+                self.assertIn("Icon=imagemerge", desktop_entry)
+                rules = (cwd / "debian" / "rules").read_bytes()
+                self.assertIn(b"usr/share/applications/imagemerge.desktop", rules)
+                self.assertIn(
+                    b"usr/share/icons/hicolor/256x256/apps/imagemerge.png",
+                    rules,
+                )
+                self.assertNotIn(b"\r", rules)
                 (cwd.parent / "imagemerge_3.0.1ubuntu24.04.1_source.changes").write_text(
                     "signed source changes",
                     encoding="utf-8",

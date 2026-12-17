@@ -43,6 +43,7 @@ class UiSmokeTests(unittest.TestCase):
         window = self._create_window()
 
         self.assertEqual(window.page_stack.count(), 3)
+        self.assertFalse(window.windowIcon().isNull())
         self.assertEqual(window.styleSheet(), global_stylesheet(window.font_family))
 
         for workflow, expected_page in (
