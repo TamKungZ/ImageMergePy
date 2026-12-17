@@ -10,6 +10,8 @@ Release notes:
 - Set the application window icon on Linux.
 - Simplified macOS downloads by removing standalone binary ZIPs; app bundles
   remain available for Apple Silicon and Intel Macs.
+- Removed the unused `media_ops.py` legacy module and migrated its remaining
+  media-processing tests to the active pipeline API.
 
 ### Security
 - Skip symlinks that point outside input folders by default; `--follow-symlinks`
@@ -197,8 +199,8 @@ ways a long run could fail badly or leave files behind.
 - Full `dpkg-buildpackage` and running `imagemerge` after install will be exercised by the publish workflow on the new tag
 
 ### Known issues (not changed in this release)
-- `tests/test_cli.py` and `tests/test_media_operations.py` still use the old dict-based API and fail (5 tests); they failed before this release too
-- `src/media_merge/media_ops.py` is legacy code that only those old tests use
+- `tests/test_cli.py` and `tests/test_media_operations.py` used the old dict-based API and failed (5 tests); resolved in Unreleased.
+- `src/media_merge/media_ops.py` was legacy code used only by those tests; removed in Unreleased.
 - `.ts` is treated as a video extension, so TypeScript files in a source folder are imported as videos
 - Committing the safe workspace is not atomic, and there is no lock against two instances using the same output folder
 - Move mode with the safe workspace needs free space equal to the size of the files being moved
