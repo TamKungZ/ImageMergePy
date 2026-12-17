@@ -1063,6 +1063,73 @@ jobs:
               raise RuntimeError(f'Unsupported RUNNER_OS: {runner}')
           PY
 
+      - name: Verify macOS app bundle and release ZIP
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import platform
+          import plistlib
+          import zipfile
+          from pathlib import Path
+
+          app_bundle = Path('dist/macos-app/ImageMerge.app')
+          contents = app_bundle / 'Contents'
+          info_plist = contents / 'Info.plist'
+          if not app_bundle.is_dir():
+              raise FileNotFoundError(f'Missing macOS app bundle: {app_bundle}')
+          if not info_plist.is_file():
+              raise FileNotFoundError(f'Missing app bundle Info.plist: {info_plist}')
+
+          with info_plist.open('rb') as plist_file:
+              info = plistlib.load(plist_file)
+          if not isinstance(info, dict):
+              raise ValueError(f'Invalid app bundle Info.plist: {info_plist}')
+          if info.get('CFBundlePackageType') != 'APPL':
+              raise ValueError('Info.plist CFBundlePackageType must be APPL')
+
+          executable_name = info.get('CFBundleExecutable')
+          if not isinstance(executable_name, str) or not executable_name:
+              raise ValueError('Info.plist is missing CFBundleExecutable')
+          if Path(executable_name).name != executable_name:
+              raise ValueError(f'Invalid CFBundleExecutable: {executable_name}')
+          executable = contents / 'MacOS' / executable_name
+          if not executable.is_file():
+              raise FileNotFoundError(f'Missing app bundle executable: {executable}')
+          if not os.access(executable, os.X_OK):
+              raise PermissionError(f'App bundle executable is not executable: {executable}')
+
+          machine = platform.machine().lower()
+          arch_aliases = {
+              'aarch64': 'arm64',
+              'arm64': 'arm64',
+              'amd64': 'x64',
+              'x86_64': 'x64',
+          }
+          arch = arch_aliases.get(machine)
+          if arch is None:
+              raise RuntimeError(f'Unsupported macOS build architecture: {machine}')
+          archive_path = Path('release_assets') / f'ImageMerge-macos-app-{arch}.zip'
+          if not archive_path.is_file():
+              raise FileNotFoundError(f'Missing macOS app release ZIP: {archive_path}')
+
+          plist_member = 'ImageMerge.app/Contents/Info.plist'
+          executable_member = f'ImageMerge.app/Contents/MacOS/{executable_name}'
+          with zipfile.ZipFile(archive_path) as archive:
+              corrupt_member = archive.testzip()
+              if corrupt_member is not None:
+                  raise ValueError(f'Corrupt member in {archive_path}: {corrupt_member}')
+              members = set(archive.namelist())
+              for member in (plist_member, executable_member):
+                  if member not in members:
+                      raise FileNotFoundError(f'Missing {member} from {archive_path}')
+              executable_mode = archive.getinfo(executable_member).external_attr >> 16
+              if not executable_mode & 0o111:
+                  raise PermissionError(f'ZIP does not preserve executable permissions: {executable_member}')
+          print(f'Validated {app_bundle} and {archive_path}')
+          PY
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v5
         with:
