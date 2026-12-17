@@ -79,6 +79,7 @@ class MoveSymlinkTests(unittest.TestCase):
                     output_dir=root / "out",
                     inputs=[SourceFolder(root / "in")],
                     use_safe_temp_workspace=False,
+                    follow_symlinks=True,  # explicit opt-in
                 )
             )
 

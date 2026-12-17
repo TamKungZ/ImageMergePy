@@ -108,6 +108,9 @@ def create_cli_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dry-run", action="store_true",
                         help="Do everything in the temp workspace and report the result, "
                              "but change no files (needs extra disk space for staging)")
+    parser.add_argument("--follow-symlinks", action="store_true",
+                        help="Import files that are symlinks pointing outside their input folder "
+                             "(skipped by default: only use with folders you trust)")
     parser.add_argument("--yes", action="store_true",
                         help="Confirm destructive operations without an interactive prompt")
     parser.add_argument("--lang", default="", choices=sorted(SUPPORTED_LANGS), help="CLI log language")
@@ -182,6 +185,7 @@ def run_cli(argv: list[str]) -> int:
         allow_duplicate_files=args.allow_duplicates,
         use_safe_temp_workspace=not args.no_safe_temp,
         dry_run=args.dry_run,
+        follow_symlinks=args.follow_symlinks,
     )
     tr = I18n(args.lang or detect_language()).t
     confirmation_lines = destructive_confirmation_lines(options, tr)

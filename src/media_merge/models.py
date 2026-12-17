@@ -27,6 +27,8 @@ class ProcessOptions:
     allow_duplicate_files: bool = False
     use_safe_temp_workspace: bool = True
     dry_run: bool = False
+    # Off by default: a link pointing outside a source folder would import the target's bytes.
+    follow_symlinks: bool = False
 
 
 @dataclass

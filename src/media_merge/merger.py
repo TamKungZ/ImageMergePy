@@ -66,7 +66,12 @@ def run_merge(ctx: JobContext) -> None:
         for path in existing_files:
             index.add(path)
 
-    items = collect_source_media(ctx.scan_folders, exclude_dirs=[ctx.options.output_dir])
+    items = collect_source_media(
+        ctx.scan_folders,
+        exclude_dirs=[ctx.options.output_dir],
+        allow_outside_links=opts.follow_symlinks,
+        on_skip=lambda path, reason: logger.write(f"Skipped unsafe source file ({reason}): {path}"),
+    )
     total = len(items)
     logger.write(tr("log_found_media", count=total))
 

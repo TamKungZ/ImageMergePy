@@ -185,8 +185,33 @@ def is_video(path: Path) -> bool:
 JUNK_DIR_NAMES = {TEMP_ROOT_NAME, "@eaDir", ".AppleDouble", ".thumbnails", "$RECYCLE.BIN", ".Trash"}
 
 
-def iter_media_files(root_dir: Path, exclude_dirs=()):
+def _is_inside(path: str, root: str) -> bool:
+    try:
+        return os.path.commonpath([root, path]) == root
+    except ValueError:  # different drives on Windows
+        return False
+
+
+def source_skip_reason(path: str, root_real: str, allow_outside_links: bool = False) -> str | None:
+    """Why ``path`` must not be imported from a source folder, or None if it is fine.
+
+    A source folder is untrusted input (an unpacked archive, a shared drive...).
+    Only regular files are imported: a FIFO or device node named ``x.jpg`` would
+    hang the hashing step, and a symlink pointing outside the folder would copy
+    the *target's* bytes (an SSH key, a password file...) into the output library.
+    """
+    if os.path.islink(path) and not allow_outside_links:
+        if not _is_inside(os.path.realpath(path), root_real):
+            return "symlink points outside the source folder"
+    if not os.path.isfile(path):  # follows links; False for FIFOs, sockets, devices, dangling links
+        return "not a regular file"
+    return None
+
+
+def iter_media_files(root_dir: Path, exclude_dirs=(), on_skip=None, allow_outside_links=False):
+    """Yield media files below ``root_dir``; ``on_skip(path, reason)`` reports refused files."""
     excluded = {os.path.normcase(os.path.abspath(p)) for p in exclude_dirs}
+    root_real = os.path.realpath(root_dir)
     for root, dirnames, filenames in os.walk(root_dir):
         dirnames[:] = [
             name
@@ -199,8 +224,14 @@ def iter_media_files(root_dir: Path, exclude_dirs=()):
         for name in filenames:
             if name.startswith("._"):  # macOS AppleDouble sidecars, not real media
                 continue
-            if os.path.splitext(name)[1].lower() in MEDIA_EXTS:
-                yield base / name
+            if os.path.splitext(name)[1].lower() not in MEDIA_EXTS:
+                continue
+            reason = source_skip_reason(os.path.join(root, name), root_real, allow_outside_links)
+            if reason is not None:
+                if on_skip is not None:
+                    on_skip(base / name, reason)
+                continue
+            yield base / name
 
 
 def creation_time(path) -> float:
@@ -257,14 +288,14 @@ def organize_output(
 
 
 def collect_source_media(
-    folders: list[SourceFolder], exclude_dirs=()
+    folders: list[SourceFolder], exclude_dirs=(), on_skip=None, allow_outside_links=False
 ) -> list[tuple[Path, float, str]]:
     image_files = []
     video_files = []
     seen: set[str] = set()
 
     for folder in folders:
-        for file_path in iter_media_files(folder.path, exclude_dirs):
+        for file_path in iter_media_files(folder.path, exclude_dirs, on_skip, allow_outside_links):
             identity = os.path.normcase(os.path.abspath(file_path))
             if identity in seen:
                 continue
