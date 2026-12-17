@@ -234,7 +234,7 @@ def sign_windows_binary(binary_path: Path):
 
     pfx_path = os.environ.get("IMAGEMERGE_SIGN_PFX", "").strip()
     pfx_password = os.environ.get("IMAGEMERGE_SIGN_PASSWORD", "")
-    timestamp_url = os.environ.get("IMAGEMERGE_SIGN_TIMESTAMP", "http://timestamp.digicert.com").strip()
+    timestamp_url = os.environ.get("IMAGEMERGE_SIGN_TIMESTAMP", "https://timestamp.digicert.com").strip()
 
     if not pfx_path or not pfx_password:
         raise RuntimeError("Signing requested but IMAGEMERGE_SIGN_PFX / IMAGEMERGE_SIGN_PASSWORD not set")

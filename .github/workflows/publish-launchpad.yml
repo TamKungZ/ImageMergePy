@@ -40,13 +40,13 @@ jobs:
         suite: [jammy, noble, resolute]
     steps:
       - name: Check out release tag
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: refs/tags/${{ inputs.tag }}
 
       - name: Check out packaging tooling from the workflow commit
         if: inputs.revision != '1'
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ github.sha }}
           path: tooling

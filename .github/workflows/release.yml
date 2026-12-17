@@ -47,7 +47,7 @@ jobs:
           rm -f tag_lookup_error
 
       - name: Checkout requested tag
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: refs/tags/${{ inputs.tag }}
 
@@ -168,12 +168,12 @@ jobs:
         os: [windows-latest, ubuntu-22.04, macos-15-intel, macos-15]
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: refs/tags/${{ needs.validate.outputs.tag }}
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.13"
 
@@ -204,8 +204,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ruby ruby-dev rpm squashfs-tools
-          sudo gem install --no-document fpm
+          # Pin everything that ends up inside the signed release: an unpinned gem or a moving
+          # "continuous" download lets whoever controls it change what we ship.
+          sudo gem install --no-document fpm -v 1.18.0
           curl --fail --location --retry 3 --retry-delay 5 -o appimagetool "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+          echo "b90f4a8b18967545fda78a445b27680a1642f1ef9488ced28b65398f2be7add2  appimagetool" | sha256sum --check --strict -
           chmod +x appimagetool
           test -s appimagetool
 
@@ -1131,7 +1134,7 @@ jobs:
           PY
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: release-${{ matrix.os }}
           path: release_assets/*
@@ -1146,7 +1149,7 @@ jobs:
       contents: write
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           pattern: release-*
           merge-multiple: true
@@ -1178,7 +1181,7 @@ jobs:
           if [ "$missing" -ne 0 ]; then exit 1; fi
 
       - name: Checkout release notes
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: refs/tags/${{ needs.validate.outputs.tag }}
           path: release_source
@@ -1276,14 +1279,16 @@ jobs:
             fi
           done
           cd release_files
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "$GPG_PASSPHRASE_LINUX" \
+          # Passphrases go through stdin (--passphrase-fd 0), never argv: argv is visible to
+          # every process on the runner via /proc and `ps`.
+          printf '%s' "$GPG_PASSPHRASE_LINUX" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
             --local-user "$GPG_KEY_ID_LINUX" \
             --armor --detach-sign \
             --output SHA256SUMS.asc \
             SHA256SUMS
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "$GPG_PASSPHRASE_WIN" \
+          printf '%s' "$GPG_PASSPHRASE_WIN" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
             --local-user "$GPG_KEY_ID_WIN" \
             --armor --detach-sign \
             --output SHA256SUMS-win.asc \
@@ -1296,7 +1301,7 @@ jobs:
           gpg --batch --yes --armor --export "$GPG_KEY_ID_WIN" > release_files/GPG-KEY-win.asc
 
       - name: Upload assets to draft GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ needs.validate.outputs.tag }}
           name: ${{ steps.notes.outputs.name }}
