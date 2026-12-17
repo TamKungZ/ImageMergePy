@@ -9,6 +9,7 @@ from src.media_merge.cli import parse_cli_input, run_cli
 from src.media_merge.config import MODE_INSIDE_FOLDER, MODE_MAIN_FOLDER
 from src.media_merge.constants import MODE_MOVE
 from src.media_merge.media_ordering import normalize_prefix
+from src.media_merge.models import SourceFolder
 
 
 class CliInputTests(unittest.TestCase):
@@ -16,8 +17,8 @@ class CliInputTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             config = parse_cli_input(f"{temp_dir}:: Vacation Photos ")
 
-        self.assertEqual(config["path"], Path(temp_dir).resolve())
-        self.assertEqual(config["prefix"], normalize_prefix("Vacation Photos"))
+        self.assertEqual(config.path, Path(temp_dir).resolve())
+        self.assertEqual(config.prefix, normalize_prefix("Vacation Photos"))
 
     def test_parse_cli_input_rejects_empty_path(self):
         with self.assertRaisesRegex(ValueError, "path cannot be empty"):
@@ -146,6 +147,7 @@ class CliExecutionTests(unittest.TestCase):
     def test_run_cli_preserves_main_folder_clear_output_option(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch("src.media_merge.cli.process_media") as process_media:
+                process_media.return_value = Mock(failed=0)
                 result = run_cli(
                     [
                         "--cli",
@@ -158,7 +160,8 @@ class CliExecutionTests(unittest.TestCase):
                 )
 
         self.assertEqual(result, 0)
-        self.assertTrue(process_media.call_args.kwargs["clear_output_first"])
+        options = process_media.call_args.args[0]
+        self.assertTrue(options.clear_output_first)
 
     def test_run_cli_rejects_duplicate_removal_outside_inside_folder_mode(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -187,6 +190,7 @@ class CliExecutionTests(unittest.TestCase):
             input_dir.mkdir()
 
             with patch("src.media_merge.cli.process_media") as process_media:
+                process_media.return_value = Mock(failed=0)
                 result = run_cli(
                     [
                         "--cli",
@@ -198,10 +202,10 @@ class CliExecutionTests(unittest.TestCase):
                 )
 
         self.assertEqual(result, 0)
-        kwargs = process_media.call_args.kwargs
-        self.assertEqual(kwargs["input_dir_configs"], [{"path": input_dir.resolve(), "prefix": "trip"}])
-        self.assertEqual(kwargs["output_dir"], output_dir.resolve())
-        self.assertTrue(kwargs["use_safe_temp_workspace"])
+        options = process_media.call_args.args[0]
+        self.assertEqual(options.inputs, [SourceFolder(input_dir.resolve(), "trip")])
+        self.assertEqual(options.output_dir, output_dir.resolve())
+        self.assertTrue(options.use_safe_temp_workspace)
 
 
 if __name__ == "__main__":
