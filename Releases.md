@@ -8,6 +8,8 @@ Release notes:
   `hicolor` icons to DEB, PPA, and RPM packages, and ensuring AppImage bundles
   include the expected icon assets.
 - Set the application window icon on Linux.
+- Simplified macOS downloads by removing standalone binary ZIPs; app bundles
+  remain available for Apple Silicon and Intel Macs.
 
 ### Verification
 - `tests/test_ui_smoke.py` verifies the window has a loaded application icon.
