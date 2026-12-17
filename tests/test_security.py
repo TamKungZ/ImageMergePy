@@ -1,7 +1,6 @@
 """Regression tests for the security hardening (untrusted folders, staging root, archives, UI text)."""
 import os
 import stat
-import sys
 import tempfile
 import unittest
 import zipfile
@@ -12,9 +11,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from scripts.build_launchpad_source import extract_runtime
 from src.media_merge.cli import run_cli
+from src.media_merge.config import MODE_COPY_KEEP
 from src.media_merge.constants import TEMP_ROOT_NAME
 from src.media_merge.media_ordering import collect_source_media
-from src.media_merge.models import SourceFolder
+from src.media_merge.merger import run_merge
+from src.media_merge.models import JobContext, Logger, ProcessOptions, SourceFolder
 from src.media_merge.workspace import SafeWorkspace
 
 POSIX = os.name == "posix"
@@ -122,6 +123,37 @@ class StagingRootTests(unittest.TestCase):
             for folder in (self.output / TEMP_ROOT_NAME, workspace.session_dir, workspace.work_dir):
                 self.assertEqual(stat.S_IMODE(folder.stat().st_mode), 0o700, folder)
         self.assertFalse((self.output / TEMP_ROOT_NAME).exists())
+
+
+class SkippedSourceStatsTests(unittest.TestCase):
+    def test_unsafe_source_files_are_included_in_skipped_stats(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            output = root / "output"
+            work = root / "work"
+            output.mkdir()
+            work.mkdir()
+            logs = []
+            ctx = JobContext(
+                options=ProcessOptions(mode=MODE_COPY_KEEP, output_dir=output),
+                work_dir=work,
+                logger=Logger(logs.append),
+            )
+
+            def collect_with_unsafe_source(folders, on_skip, **kwargs):
+                self.assertEqual(folders, [])
+                self.assertFalse(kwargs["allow_outside_links"])
+                on_skip(Path("secret.jpg"), "symlink points outside the source folder")
+                return []
+
+            with patch(
+                "src.media_merge.merger.collect_source_media",
+                side_effect=collect_with_unsafe_source,
+            ):
+                run_merge(ctx)
+
+            self.assertEqual(ctx.stats.skipped, 1)
+            self.assertTrue(any("secret.jpg" in line for line in logs))
 
 
 class RuntimeArchiveTests(unittest.TestCase):
