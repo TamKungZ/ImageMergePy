@@ -100,7 +100,7 @@
   "log_copied": "คัดลอกแล้ว: {source} -> {dest}",
   "log_process_failed": "ประมวลผลไม่สำเร็จ: {path} -> {error}",
   "log_added": "เพิ่มแล้ว: {count}",
-  "log_skipped": "ข้ามไฟล์ซ้ำ: {count}",
+  "log_skipped": "ข้ามแล้ว: {count}",
   "log_moved_count": "ย้ายแล้ว: {count}",
   "log_copied_count": "คัดลอกแล้ว: {count}",
   "log_deleted_sources": "ลบไฟล์ต้นฉบับแล้ว: {count}",

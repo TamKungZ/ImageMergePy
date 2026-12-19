@@ -100,7 +100,7 @@
   "log_copied": "コピー：{source} -> {dest}",
   "log_process_failed": "処理に失敗：{path} -> {error}",
   "log_added": "追加：{count}",
-  "log_skipped": "スキップした重複：{count}",
+  "log_skipped": "スキップ：{count}",
   "log_moved_count": "移動：{count}",
   "log_copied_count": "コピー：{count}",
   "log_deleted_sources": "削除した元ファイル：{count}",

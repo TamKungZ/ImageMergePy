@@ -100,7 +100,7 @@
   "log_copied": "Copié : {source} -> {dest}",
   "log_process_failed": "Échec du traitement : {path} -> {error}",
   "log_added": "Ajoutés : {count}",
-  "log_skipped": "Doublons ignorés : {count}",
+  "log_skipped": "Ignorés : {count}",
   "log_moved_count": "Déplacés : {count}",
   "log_copied_count": "Copiés : {count}",
   "log_deleted_sources": "Sources supprimées : {count}",

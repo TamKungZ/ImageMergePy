@@ -100,7 +100,7 @@
   "log_copied": "Kopiert: {source} -> {dest}",
   "log_process_failed": "Verarbeitung fehlgeschlagen: {path} -> {error}",
   "log_added": "Hinzugefügt: {count}",
-  "log_skipped": "Übersprungene Duplikate: {count}",
+  "log_skipped": "Übersprungen: {count}",
   "log_moved_count": "Verschoben: {count}",
   "log_copied_count": "Kopiert: {count}",
   "log_deleted_sources": "Gelöschte Quellen: {count}",

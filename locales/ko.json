@@ -100,7 +100,7 @@
   "log_copied": "복사됨: {source} -> {dest}",
   "log_process_failed": "처리 실패: {path} -> {error}",
   "log_added": "추가됨: {count}",
-  "log_skipped": "건너뛴 중복: {count}",
+  "log_skipped": "건너뜀: {count}",
   "log_moved_count": "이동됨: {count}",
   "log_copied_count": "복사됨: {count}",
   "log_deleted_sources": "삭제된 원본: {count}",

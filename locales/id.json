@@ -100,7 +100,7 @@
   "log_copied": "Disalin: {source} -> {dest}",
   "log_process_failed": "Gagal memproses: {path} -> {error}",
   "log_added": "Ditambahkan: {count}",
-  "log_skipped": "Duplikat dilewati: {count}",
+  "log_skipped": "Dilewati: {count}",
   "log_moved_count": "Dipindahkan: {count}",
   "log_copied_count": "Disalin: {count}",
   "log_deleted_sources": "Sumber dihapus: {count}",

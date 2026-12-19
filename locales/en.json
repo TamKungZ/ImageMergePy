@@ -100,7 +100,7 @@
   "log_copied": "Copied: {source} -> {dest}",
   "log_process_failed": "Failed to process: {path} -> {error}",
   "log_added": "Added: {count}",
-  "log_skipped": "Skipped duplicates: {count}",
+  "log_skipped": "Skipped: {count}",
   "log_moved_count": "Moved: {count}",
   "log_copied_count": "Copied: {count}",
   "log_deleted_sources": "Deleted sources: {count}",

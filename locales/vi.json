@@ -100,7 +100,7 @@
   "log_copied": "Đã sao chép: {source} -> {dest}",
   "log_process_failed": "Xử lý thất bại: {path} -> {error}",
   "log_added": "Đã thêm: {count}",
-  "log_skipped": "Tệp trùng lặp đã bỏ qua: {count}",
+  "log_skipped": "Đã bỏ qua: {count}",
   "log_moved_count": "Đã di chuyển: {count}",
   "log_copied_count": "Đã sao chép: {count}",
   "log_deleted_sources": "Tệp nguồn đã xóa: {count}",

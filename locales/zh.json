@@ -100,7 +100,7 @@
   "log_copied": "已复制：{source} -> {dest}",
   "log_process_failed": "处理失败：{path} -> {error}",
   "log_added": "已添加：{count}",
-  "log_skipped": "已跳过重复文件：{count}",
+  "log_skipped": "已跳过：{count}",
   "log_moved_count": "已移动：{count}",
   "log_copied_count": "已复制：{count}",
   "log_deleted_sources": "已删除源文件：{count}",

@@ -100,7 +100,7 @@
   "log_copied": "تم النسخ: {source} -> {dest}",
   "log_process_failed": "فشلت المعالجة: {path} -> {error}",
   "log_added": "تمت الإضافة: {count}",
-  "log_skipped": "الملفات المكررة التي تم تخطيها: {count}",
+  "log_skipped": "تم تخطيها: {count}",
   "log_moved_count": "تم النقل: {count}",
   "log_copied_count": "تم النسخ: {count}",
   "log_deleted_sources": "المصادر المحذوفة: {count}",

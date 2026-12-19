@@ -100,7 +100,7 @@
   "log_copied": "Скопировано: {source} -> {dest}",
   "log_process_failed": "Не удалось обработать: {path} -> {error}",
   "log_added": "Добавлено: {count}",
-  "log_skipped": "Пропущено дубликатов: {count}",
+  "log_skipped": "Пропущено: {count}",
   "log_moved_count": "Перемещено: {count}",
   "log_copied_count": "Скопировано: {count}",
   "log_deleted_sources": "Удалено исходных файлов: {count}",
