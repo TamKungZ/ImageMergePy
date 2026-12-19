@@ -10,6 +10,13 @@ Release notes:
 - Set the application window icon on Linux.
 - Simplified macOS downloads by removing standalone binary ZIPs; app bundles
   remain available for Apple Silicon and Intel Macs.
+- The Linux standalone runtime is now published as `ImageMerge-linux-x64.tar.gz`
+  instead of `ImageMerge-linux-x64.zip`. The Launchpad workflow accepts either name.
+- Stopped publishing the Microsoft Store-oriented MSI
+  (`ImageMergeGUI-windows-x64-msstore.msi`); the standard MSI and the MSIX
+  remain available.
+- The summary line after a run now reads "Skipped: N" instead of
+  "Skipped duplicates: N", because it also counts refused unsafe source files.
 - Removed the unused `media_ops.py` legacy module and migrated its remaining
   media-processing tests to the active pipeline API.
 
