@@ -1,7 +1,7 @@
-Tag: Unreleased
-Release title: Unreleased changes
+Tag: v3.1.0
+Release title: v3.1.0 - Security Hardening and Packaging Fixes
 Release notes:
-## Unreleased
+## ImageMerge v3.1.0
 
 ### Highlights
 - Fixed missing Linux application icons by adding desktop entries and
@@ -199,8 +199,8 @@ ways a long run could fail badly or leave files behind.
 - Full `dpkg-buildpackage` and running `imagemerge` after install will be exercised by the publish workflow on the new tag
 
 ### Known issues (not changed in this release)
-- `tests/test_cli.py` and `tests/test_media_operations.py` used the old dict-based API and failed (5 tests); resolved in Unreleased.
-- `src/media_merge/media_ops.py` was legacy code used only by those tests; removed in Unreleased.
+- `tests/test_cli.py` and `tests/test_media_operations.py` used the old dict-based API and failed (5 tests); resolved in v3.1.0.
+- `src/media_merge/media_ops.py` was legacy code used only by those tests; removed in v3.1.0.
 - `.ts` is treated as a video extension, so TypeScript files in a source folder are imported as videos
 - Committing the safe workspace is not atomic, and there is no lock against two instances using the same output folder
 - Move mode with the safe workspace needs free space equal to the size of the files being moved
